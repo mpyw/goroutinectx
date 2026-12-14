@@ -18,12 +18,12 @@ import (
 
 // The deriver and carrier settings that the fixtures are written for.
 const (
-	apmDeriver      = "github.com/my-example-app/telemetry/apm.NewGoroutineContext"
-	newrelicDeriver = "github.com/newrelic/go-agent/v3/newrelic.Transaction.NewGoroutine+" +
+	analyzerApmDeriver      = "github.com/my-example-app/telemetry/apm.NewGoroutineContext"
+	analyzerNewrelicDeriver = "github.com/newrelic/go-agent/v3/newrelic.Transaction.NewGoroutine+" +
 		"github.com/newrelic/go-agent/v3/newrelic.NewContext"
-	echoCarrier = "github.com/labstack/echo/v4.Context"
-	// reqCarrier is a carrier that is a context.Context too.
-	reqCarrier = "github.com/example/reqctx.Context"
+	analyzerEchoCarrier = "github.com/labstack/echo/v4.Context"
+	// analyzerReqCarrier is a carrier that is a context.Context too.
+	analyzerReqCarrier = "github.com/example/reqctx.Context"
 )
 
 // TestAnalyzer runs each fixture package with the settings it is written
@@ -47,11 +47,11 @@ func TestAnalyzer(t *testing.T) {
 		{name: "reportwaiters", cfg: goroutinectx.Config{ReportWaiters: true}, pkgs: []string{"reportwaiters"}},
 		// Go statements that call a named function given no context, with
 		// -report-callee-without-context.
-		{name: "reportcallee", cfg: goroutinectx.Config{ReportCalleeWithoutContext: true, ContextCarriers: []string{echoCarrier}}, pkgs: []string{"reportcallee"}},
+		{name: "reportcallee", cfg: goroutinectx.Config{ReportCalleeWithoutContext: true, ContextCarriers: []string{analyzerEchoCarrier}}, pkgs: []string{"reportcallee"}},
 		// Its named functions that only wait and signal, with
 		// -report-waiters too.
 		{name: "reportcalleewaiters", cfg: goroutinectx.Config{ReportCalleeWithoutContext: true, ReportWaiters: true}, pkgs: []string{"reportcalleewaiters"}},
-		{name: "patternsderive", cfg: goroutinectx.Config{GoroutineDeriver: []string{apmDeriver}}, pkgs: []string{"patternsderive"}},
+		{name: "patternsderive", cfg: goroutinectx.Config{GoroutineDeriver: []string{analyzerApmDeriver}}, pkgs: []string{"patternsderive"}},
 		// In module mode, a method of a captured value counts when its
 		// context field is unexported but of the analyzed module, and not
 		// when it is of another module (#191).
@@ -61,19 +61,19 @@ func TestAnalyzer(t *testing.T) {
 		// Closures given through variables, resolved through SSA (#82, #83),
 		// and context parameters given a fresh context (#84).
 		{name: "resolve", pkgs: []string{"resolve"}},
-		{name: "resolvederive", cfg: goroutinectx.Config{GoroutineDeriver: []string{apmDeriver}}, pkgs: []string{"resolvederive"}},
+		{name: "resolvederive", cfg: goroutinectx.Config{GoroutineDeriver: []string{analyzerApmDeriver}}, pkgs: []string{"resolvederive"}},
 		{name: "waitgroup", pkgs: []string{"waitgroup"}},
 		// How //goroutinectx:ignore is read (#65).
 		{name: "ignoreforms", pkgs: []string{"ignoreforms"}},
 		{name: "conc", pkgs: []string{"conc"}},
-		{name: "goroutinederive", cfg: goroutinectx.Config{GoroutineDeriver: []string{apmDeriver}}, pkgs: []string{"goroutinederive"}},
+		{name: "goroutinederive", cfg: goroutinectx.Config{GoroutineDeriver: []string{analyzerApmDeriver}}, pkgs: []string{"goroutinederive"}},
 		// AND: all must be called (Transaction.NewGoroutine + NewContext).
-		{name: "goroutinederiveand", cfg: goroutinectx.Config{GoroutineDeriver: []string{newrelicDeriver}}, pkgs: []string{"goroutinederiveand"}},
+		{name: "goroutinederiveand", cfg: goroutinectx.Config{GoroutineDeriver: []string{analyzerNewrelicDeriver}}, pkgs: []string{"goroutinederiveand"}},
 		// Mixed: (Transaction.NewGoroutine AND NewContext) OR
 		// apm.NewGoroutineContext.
-		{name: "goroutinederivemixed", cfg: goroutinectx.Config{GoroutineDeriver: []string{newrelicDeriver, apmDeriver}}, pkgs: []string{"goroutinederivemixed"}},
-		{name: "carrier", cfg: goroutinectx.Config{ContextCarriers: []string{echoCarrier, reqCarrier}}, pkgs: []string{"carrier"}},
-		{name: "carrierderive", cfg: goroutinectx.Config{ContextCarriers: []string{echoCarrier}, GoroutineDeriver: []string{apmDeriver}}, pkgs: []string{"carrierderive"}},
+		{name: "goroutinederivemixed", cfg: goroutinectx.Config{GoroutineDeriver: []string{analyzerNewrelicDeriver, analyzerApmDeriver}}, pkgs: []string{"goroutinederivemixed"}},
+		{name: "carrier", cfg: goroutinectx.Config{ContextCarriers: []string{analyzerEchoCarrier, analyzerReqCarrier}}, pkgs: []string{"carrier"}},
+		{name: "carrierderive", cfg: goroutinectx.Config{ContextCarriers: []string{analyzerEchoCarrier}, GoroutineDeriver: []string{analyzerApmDeriver}}, pkgs: []string{"carrierderive"}},
 		{name: "spawner", pkgs: []string{"spawner"}},
 		// Spawner directives across packages (#89) and on any doc comment
 		// line (#85).
@@ -84,7 +84,7 @@ func TestAnalyzer(t *testing.T) {
 		// and generic methods (Go 1.27).
 		{name: "generics", pkgs: []string{"generics"}},
 		// generics for gotask, with a deriver.
-		{name: "genericsderive", cfg: goroutinectx.Config{GoroutineDeriver: []string{apmDeriver}}, pkgs: []string{"genericsderive"}},
+		{name: "genericsderive", cfg: goroutinectx.Config{GoroutineDeriver: []string{analyzerApmDeriver}}, pkgs: []string{"genericsderive"}},
 		// -spawnerlabel with generic spawners (#86).
 		{name: "genericslabel", cfg: goroutinectx.Config{Checkers: label}, pkgs: []string{"genericslabel"}},
 		{name: "directive", pkgs: []string{"directive"}},
@@ -104,7 +104,7 @@ func TestAnalyzer(t *testing.T) {
 			"github.com/example/spawnerlabelown.Pool.Submit",
 			"github.com/example/spawnerlabelown.Start",
 		}}, pkgs: []string{"github.com/example/spawnerlabelown"}},
-		{name: "gotask", cfg: goroutinectx.Config{GoroutineDeriver: []string{apmDeriver}}, pkgs: []string{"gotask"}},
+		{name: "gotask", cfg: goroutinectx.Config{GoroutineDeriver: []string{analyzerApmDeriver}}, pkgs: []string{"gotask"}},
 		// Generated files are skipped.
 		{name: "filefilter", pkgs: []string{"filefilter"}},
 		// //line directives do not move ignore and spawner directives.
@@ -176,8 +176,8 @@ func TestFlags(t *testing.T) {
 	t.Parallel()
 	a := goroutinectx.AnalyzerWithFlags()
 	for name, value := range map[string]string{
-		"context-carriers":  echoCarrier,
-		"goroutine-deriver": apmDeriver,
+		"context-carriers":  analyzerEchoCarrier,
+		"goroutine-deriver": analyzerApmDeriver,
 		"external-spawner":  "github.com/example/workerpool.Run",
 		"spawnerlabel":      "false",
 	} {
@@ -206,7 +206,7 @@ func TestFlagReportCalleeWithoutContext(t *testing.T) {
 	a := goroutinectx.AnalyzerWithFlags()
 	for name, value := range map[string]string{
 		"report-callee-without-context": "true",
-		"context-carriers":              echoCarrier,
+		"context-carriers":              analyzerEchoCarrier,
 	} {
 		if err := a.Flags.Set(name, value); err != nil {
 			t.Fatal(err)
@@ -220,7 +220,7 @@ func TestFlagReportCalleeWithoutContext(t *testing.T) {
 // only its ignore goes unused.
 func TestReportCalleeOff(t *testing.T) {
 	t.Parallel()
-	a, err := goroutinectx.New(goroutinectx.Config{ContextCarriers: []string{echoCarrier}})
+	a, err := goroutinectx.New(goroutinectx.Config{ContextCarriers: []string{analyzerEchoCarrier}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -271,10 +271,10 @@ func TestFlagRejectsShortName(t *testing.T) {
 func TestFlagDeriverGroups(t *testing.T) {
 	t.Parallel()
 	a := goroutinectx.AnalyzerWithFlags()
-	if err := a.Flags.Set("goroutine-deriver", " "+newrelicDeriver+" ,, "+apmDeriver+" "); err != nil {
+	if err := a.Flags.Set("goroutine-deriver", " "+analyzerNewrelicDeriver+" ,, "+analyzerApmDeriver+" "); err != nil {
 		t.Fatal(err)
 	}
-	if got, want := a.Flags.Lookup("goroutine-deriver").Value.String(), newrelicDeriver+","+apmDeriver; got != want {
+	if got, want := a.Flags.Lookup("goroutine-deriver").Value.String(), analyzerNewrelicDeriver+","+analyzerApmDeriver; got != want {
 		t.Errorf("-goroutine-deriver holds %q, want %q", got, want)
 	}
 	analysistest.Run(t, analysistest.TestData(), a, "goroutinederivemixed")
@@ -305,7 +305,7 @@ func TestFlagListsSplitAtCommas(t *testing.T) {
 func TestFlagRejectsEmptyFunction(t *testing.T) {
 	t.Parallel()
 	a := goroutinectx.AnalyzerWithFlags()
-	if err := a.Flags.Set("goroutine-deriver", apmDeriver+"+"); err == nil || !strings.Contains(err.Error(), "empty") {
+	if err := a.Flags.Set("goroutine-deriver", analyzerApmDeriver+"+"); err == nil || !strings.Contains(err.Error(), "empty") {
 		t.Errorf("got error %v, want one about an empty function", err)
 	}
 	if got := a.Flags.Lookup("goroutine-deriver").Value.String(); got != "" {
