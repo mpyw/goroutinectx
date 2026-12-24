@@ -15,7 +15,8 @@ import (
 // that only what is resolved is reported.
 func Judge(f *Flow, p Policy, v ssa.Value) Verdict {
 	defer f.ask()()
-	return newJudgement(f, p, SiteSpawned).value(v)
+	j := newJudgement(f, p, SiteSpawned)
+	return j.settle(func() Verdict { return j.value(v) })
 }
 
 // judgeCaptured judges every function v can hold, as [Judge] does, v being
@@ -46,7 +47,10 @@ func judgeCaptured(f *Flow, p Policy, v ssa.Value) Verdict {
 			return j.value(s.Value)
 		})
 	}
-	return captured(v)
+	return j.settle(func() Verdict {
+		clear(read)
+		return captured(v)
+	})
 }
 
 // JudgeResult judges the function calling v gives, as [Judge] does, as for
@@ -54,7 +58,8 @@ func judgeCaptured(f *Flow, p Policy, v ssa.Value) Verdict {
 func JudgeResult(f *Flow, p Policy, v ssa.Value) Verdict {
 	defer f.ask()()
 	sources, _ := f.Sources(v)
-	return newJudgement(f, p, SiteSpawned).result(sources, 1)
+	j := newJudgement(f, p, SiteSpawned)
+	return j.settle(func() Verdict { return j.result(sources, 1) })
 }
 
 // judgement is one question to [Judge] or the like.
@@ -62,9 +67,17 @@ type judgement struct {
 	f    *Flow
 	p    Policy
 	site Site
-	// judged holds the verdict of each value judged so far in the question,
-	// and Pass for one still being judged, which ends a cycle.
+	// judged holds the verdict of each value judged so far in the round.
 	judged map[judgedKey]Verdict
+	// judging holds the values still being judged, and whether the bound of
+	// each was taken as its verdict, which ends a cycle.
+	judging map[judgedKey]bool
+	// bounds holds the best verdict a value can still have, Pass for one that
+	// is not in it. It only gets worse from round to round.
+	bounds map[judgedKey]Verdict
+	// stale is set when a verdict taken from a bound was too good, so that
+	// one that rests on it may be too.
+	stale bool
 	// within is the call whose factory's result is being judged, the
 	// innermost one, or nil.
 	within *ssa.CallCommon
@@ -78,20 +91,49 @@ type judgedKey struct {
 }
 
 func newJudgement(f *Flow, p Policy, site Site) *judgement {
-	return &judgement{f: f, p: p, site: site, judged: make(map[judgedKey]Verdict)}
+	return &judgement{f: f, p: p, site: site, judged: make(map[judgedKey]Verdict), judging: make(map[judgedKey]bool), bounds: make(map[judgedKey]Verdict)}
+}
+
+// settle gives the verdict of judge, asked again with what the last round
+// found until no verdict rests on one that turned out worse (#408). Every
+// round but the last makes a bound worse, so it ends. A Fail is right in any
+// round, as a verdict is never worse than it should be.
+func (j *judgement) settle(judge func() Verdict) Verdict {
+	for {
+		clear(j.judged)
+		j.stale = false
+		if verdict := judge(); verdict == Fail || !j.stale {
+			return verdict
+		}
+	}
 }
 
 // once gives the verdict of judge for v, or the one it gave before. A value
 // judged again does not pass for having been judged: [judgeAny] may have
-// dropped its Fail, as of a func given to a decorator that passes (#403).
+// dropped its Fail, as of a func given to a decorator that passes (#403). One
+// still being judged gets its bound.
 func (j *judgement) once(v ssa.Value, judge func() Verdict) Verdict {
 	key := judgedKey{v: v, within: j.within}
 	if verdict, done := j.judged[key]; done {
 		return verdict
 	}
-	j.judged[key] = Pass
+	bound, bounded := j.bounds[key]
+	if !bounded {
+		bound = Pass
+	}
+	if _, judging := j.judging[key]; judging {
+		j.judging[key] = true
+		return bound
+	}
+	j.judging[key] = false
 	verdict := judge()
+	taken := j.judging[key]
+	delete(j.judging, key)
 	j.judged[key] = verdict
+	if judgeRank(verdict) < judgeRank(bound) {
+		j.bounds[key] = verdict
+		j.stale = j.stale || taken
+	}
 	return verdict
 }
 

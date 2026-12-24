@@ -1507,3 +1507,249 @@ func goodDecoratedOnBothBranchesGoroutine(ctx context.Context, c bool) {
 	}
 	go fn()
 }
+
+// ===== Functions made from each other in a loop =====
+
+// [BAD]: Function made in a loop, on the second branch
+//
+// y runs x, which may not use ctx. x may be made from y in turn, so y is
+// judged while x is, and must not pass for that (#408).
+func badMadeFromEachOtherFirstGoroutine(ctx context.Context, n int) {
+	runs := func(f func()) func() { return func() { f() } }
+	decorated := func(f func()) func() {
+		return func() { _ = ctx.Err(); f() }
+	}
+	x := func() { _ = ctx.Err() }
+	var y func()
+	for {
+		y = runs(x)
+		if n > 3 {
+			break
+		}
+		if n++; n > 2 {
+			x = runs(y)
+			continue
+		}
+		x = func() {}
+	}
+	fn := decorated(x)
+	if n > 4 {
+		fn = y
+	}
+	go fn() // want `goroutine does not propagate context "ctx"`
+}
+
+// [BAD]: Function made in a loop, on the second branch
+//
+// y runs x, which may not use ctx. x may be made from y in turn, so y is
+// judged while x is, and must not pass for that (#408).
+func badMadeFromEachOtherFirstErrgroup(ctx context.Context, n int) {
+	runs := func(f func() error) func() error { return func() error { return f() } }
+	decorated := func(f func() error) func() error {
+		return func() error { _ = ctx.Err(); return f() }
+	}
+	x := func() error { return ctx.Err() }
+	var y func() error
+	for {
+		y = runs(x)
+		if n > 3 {
+			break
+		}
+		if n++; n > 2 {
+			x = runs(y)
+			continue
+		}
+		x = func() error { return nil }
+	}
+	fn := decorated(x)
+	if n > 4 {
+		fn = y
+	}
+	g := new(errgroup.Group)
+	g.Go(fn) // want `errgroup.Group.Go\(\) closure should use context "ctx"`
+	_ = g.Wait()
+}
+
+// [BAD]: Function made in a loop, on the second branch
+//
+// y runs x, which may not use ctx. x may be made from y in turn, so y is
+// judged while x is, and must not pass for that (#408).
+func badMadeFromEachOtherFirstWaitGroup(ctx context.Context, n int) {
+	runs := func(f func()) func() { return func() { f() } }
+	decorated := func(f func()) func() {
+		return func() { _ = ctx.Err(); f() }
+	}
+	x := func() { _ = ctx.Err() }
+	var y func()
+	for {
+		y = runs(x)
+		if n > 3 {
+			break
+		}
+		if n++; n > 2 {
+			x = runs(y)
+			continue
+		}
+		x = func() {}
+	}
+	fn := decorated(x)
+	if n > 4 {
+		fn = y
+	}
+	var wg sync.WaitGroup
+	wg.Go(fn) // want `sync.WaitGroup.Go\(\) closure should use context "ctx"`
+	wg.Wait()
+}
+
+// [BAD]: Function made in a loop, on the second branch
+//
+// y runs x, which may not use ctx. x may be made from y in turn, so y is
+// judged while x is, and must not pass for that (#408).
+func badMadeFromEachOtherFirstSpawner(ctx context.Context, n int) {
+	runs := func(f func() error) func() error { return func() error { return f() } }
+	decorated := func(f func() error) func() error {
+		return func() error { _ = ctx.Err(); return f() }
+	}
+	x := func() error { return ctx.Err() }
+	var y func() error
+	for {
+		y = runs(x)
+		if n > 3 {
+			break
+		}
+		if n++; n > 2 {
+			x = runs(y)
+			continue
+		}
+		x = func() error { return nil }
+	}
+	fn := decorated(x)
+	if n > 4 {
+		fn = y
+	}
+	g := new(errgroup.Group)
+	runWithGroup(g, fn) // want `runWithGroup\(\) func argument should use context "ctx"`
+	_ = g.Wait()
+}
+
+// [BAD]: Function made in a loop, on the first branch
+//
+// y runs x, which may not use ctx. x may be made from y in turn, so y is
+// judged while x is, and must not pass for that (#408).
+func badMadeFromEachOtherSecondGoroutine(ctx context.Context, n int) {
+	runs := func(f func()) func() { return func() { f() } }
+	decorated := func(f func()) func() {
+		return func() { _ = ctx.Err(); f() }
+	}
+	x := func() { _ = ctx.Err() }
+	var y func()
+	for {
+		y = runs(x)
+		if n > 3 {
+			break
+		}
+		if n++; n > 2 {
+			x = runs(y)
+			continue
+		}
+		x = func() {}
+	}
+	fn := y
+	if n > 4 {
+		fn = decorated(x)
+	}
+	go fn() // want `goroutine does not propagate context "ctx"`
+}
+
+// [BAD]: Function made in a loop, on the first branch
+//
+// y runs x, which may not use ctx. x may be made from y in turn, so y is
+// judged while x is, and must not pass for that (#408).
+func badMadeFromEachOtherSecondErrgroup(ctx context.Context, n int) {
+	runs := func(f func() error) func() error { return func() error { return f() } }
+	decorated := func(f func() error) func() error {
+		return func() error { _ = ctx.Err(); return f() }
+	}
+	x := func() error { return ctx.Err() }
+	var y func() error
+	for {
+		y = runs(x)
+		if n > 3 {
+			break
+		}
+		if n++; n > 2 {
+			x = runs(y)
+			continue
+		}
+		x = func() error { return nil }
+	}
+	fn := y
+	if n > 4 {
+		fn = decorated(x)
+	}
+	g := new(errgroup.Group)
+	g.Go(fn) // want `errgroup.Group.Go\(\) closure should use context "ctx"`
+	_ = g.Wait()
+}
+
+// [BAD]: Function made in a loop, on the first branch
+//
+// y runs x, which may not use ctx. x may be made from y in turn, so y is
+// judged while x is, and must not pass for that (#408).
+func badMadeFromEachOtherSecondWaitGroup(ctx context.Context, n int) {
+	runs := func(f func()) func() { return func() { f() } }
+	decorated := func(f func()) func() {
+		return func() { _ = ctx.Err(); f() }
+	}
+	x := func() { _ = ctx.Err() }
+	var y func()
+	for {
+		y = runs(x)
+		if n > 3 {
+			break
+		}
+		if n++; n > 2 {
+			x = runs(y)
+			continue
+		}
+		x = func() {}
+	}
+	fn := y
+	if n > 4 {
+		fn = decorated(x)
+	}
+	var wg sync.WaitGroup
+	wg.Go(fn) // want `sync.WaitGroup.Go\(\) closure should use context "ctx"`
+	wg.Wait()
+}
+
+// [BAD]: Function made in a loop, on the first branch
+//
+// y runs x, which may not use ctx. x may be made from y in turn, so y is
+// judged while x is, and must not pass for that (#408).
+func badMadeFromEachOtherSecondSpawner(ctx context.Context, n int) {
+	runs := func(f func() error) func() error { return func() error { return f() } }
+	decorated := func(f func() error) func() error {
+		return func() error { _ = ctx.Err(); return f() }
+	}
+	x := func() error { return ctx.Err() }
+	var y func() error
+	for {
+		y = runs(x)
+		if n > 3 {
+			break
+		}
+		if n++; n > 2 {
+			x = runs(y)
+			continue
+		}
+		x = func() error { return nil }
+	}
+	fn := y
+	if n > 4 {
+		fn = decorated(x)
+	}
+	g := new(errgroup.Group)
+	runWithGroup(g, fn) // want `runWithGroup\(\) func argument should use context "ctx"`
+	_ = g.Wait()
+}
