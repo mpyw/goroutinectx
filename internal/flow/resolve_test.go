@@ -162,8 +162,10 @@ func TestResolvedPartStoresInOrder(t *testing.T) {
 		t.Fatal("no address of s.a in k")
 	}
 
+	// Nothing tells when init runs in k.
+	at := pkg.Func("init").Blocks[0].Instrs[0]
 	for range 5 {
-		values, ok := resolvedPartStores(fieldA, nil, nil, resolvedWalk{f: NewFlow()})
+		values, ok := resolvedPartStores(fieldA, nil, at, resolvedWalk{f: NewFlow()})
 		var got []string
 		for _, v := range values {
 			got = append(got, v.String())
@@ -171,5 +173,27 @@ func TestResolvedPartStoresInOrder(t *testing.T) {
 		if !ok || !slices.Equal(got, []string{"1:int", "3:int"}) {
 			t.Errorf("resolvedPartStores(&s.a) = %v, %v, want [1:int 3:int], true", got, ok)
 		}
+	}
+}
+
+// TestResolvedStoresAtUnknownPlace checks that every store of a variable
+// counts when nothing tells which of them a load can read.
+func TestResolvedStoresAtUnknownPlace(t *testing.T) {
+	t.Parallel()
+
+	pkg := buildClosurePackage(t, `package p
+
+func k() func() int {
+	x := 1
+	x = 2
+	return func() int { return x }
+}
+`)
+	x := pkg.Func("k").AnonFuncs[0].FreeVars[0]
+	// Nothing tells when init runs in k.
+	at := pkg.Func("init").Blocks[0].Instrs[0]
+	values, ok := resolvedStoresAt(x, at, resolvedWalk{f: NewFlow()})
+	if !ok || len(values) != 2 {
+		t.Errorf("resolvedStoresAt(x) = %v, %v, want both stores, true", values, ok)
 	}
 }

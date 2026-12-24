@@ -1245,3 +1245,36 @@ func goodDecoratedFuncReplacedBeforeSpawner(ctx context.Context) {
 	_ = g.Wait()
 	_ = func() error { return fn() }
 }
+
+// queuedFuncs are the funcs given to enqueueFunc.
+var queuedFuncs []func()
+
+func runQueuedFuncs() {
+	for _, f := range queuedFuncs {
+		f()
+	}
+}
+
+// enqueueFunc returns a factory of a func that runs f, by way of the queue.
+func enqueueFunc(f func()) func() func() {
+	queuedFuncs = append(queuedFuncs, f)
+	return func() func() { return func() { runQueuedFuncs() } }
+}
+
+// [GOOD]: Func with ctx given to a factory whose result is called twice
+//
+// The factory is given a func that uses ctx, as a decorator is.
+func goodFuncGivenToNestedFactoryGoroutine(ctx context.Context) {
+	go enqueueFunc(func() { _ = ctx.Err() })()()
+}
+
+// [BAD]: Func set to one with ctx after it is given to a factory whose result is called twice
+//
+// The factory is given what fn holds at the call. The last line makes fn a
+// captured variable (#405).
+func badFuncGivenToNestedFactorySetAfterGoroutine(ctx context.Context) {
+	fn := func() {}
+	go enqueueFunc(fn)()() // want `goroutine does not propagate context "ctx"`
+	fn = func() { _ = ctx.Err() }
+	_ = func() { fn() }
+}

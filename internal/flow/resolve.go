@@ -239,8 +239,8 @@ func resolvedSliceElems(slice ssa.Value, n int) []ssa.Value {
 // instruction at can read. For a local variable of at's function, only the
 // stores that reach at count. For a variable captured from an outer function,
 // the stores there that reach the closure's creation count, and every store
-// after it, since the closure may run any time after; with no at, every
-// store counts. ok is false when the variable may be written in a
+// after it, since the closure may run any time after; and when
+// it cannot tell where that is, every store counts. ok is false when the variable may be written in a
 // way not followed: through a closure, or through its address. A struct
 // field, or an element at a constant index, is followed as a part of the
 // variable it is in, w.depth steps in, and a variable whose address is
@@ -251,7 +251,7 @@ func resolvedStoresAt(addr ssa.Value, at ssa.Instruction, w resolvedWalk) (store
 		if !resolvedAllocOnlyStored(a) {
 			return nil, false
 		}
-		if at != nil && at.Parent() == a.Parent() {
+		if at.Parent() == a.Parent() {
 			return resolvedReachingStores(a, at), true
 		}
 		take := func(instr ssa.Instruction) bool {
@@ -492,7 +492,7 @@ func resolvedUnsetAt(addr ssa.Value, at ssa.Instruction) bool {
 // resolvedScanBack visits from the call that runs it count. So it is for a
 // closure in it, when each closure between it and at runs before the one it
 // is in returns: at once, or deferred. It reports false when it cannot
-// tell: for no at, or when the closure is not made exactly once.
+// tell: when the closure is not made exactly once.
 func resolvedScanFromClosure(at, origin ssa.Instruction, visit func(ssa.Instruction) bool) bool {
 	from, ok := resolvedClosureScanStart(at, origin)
 	if !ok {
@@ -510,9 +510,6 @@ func resolvedScanFromClosure(at, origin ssa.Instruction, visit func(ssa.Instruct
 // runs the closure at once, or else the instruction that makes it, after
 // which every instruction counts too. ok is false when it cannot tell.
 func resolvedClosureScanStart(at, origin ssa.Instruction) (from ssa.Instruction, ok bool) {
-	if at == nil {
-		return nil, false
-	}
 	outer := origin.Parent()
 	fn := at.Parent()
 	inRun := true
@@ -697,7 +694,7 @@ func resolvedPartStores(addr ssa.Value, extra []int, at ssa.Instruction, w resol
 			}
 			return covers
 		}
-		if at != nil && at.Parent() == root.Parent() {
+		if at.Parent() == root.Parent() {
 			resolvedScanBack(at, root, func(instr ssa.Instruction) bool {
 				st, ok := instr.(*ssa.Store)
 				return ok && take(st)
