@@ -15,6 +15,7 @@ retract [v0.7.2, v0.7.3]
 require (
 	github.com/golangci/plugin-module-register v0.1.2
 	golang.org/x/tools v0.54.0
+	pgregory.net/rapid v1.3.0
 )
 
 require (

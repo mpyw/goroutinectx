@@ -746,6 +746,8 @@ func waiterRunsOnce(instr ssa.Instruction, v ssa.Value) bool {
 
 // waiterInLoop reports whether b may run more than once in its function: it
 // can be reached again from itself.
+//
+//declscope:shared(test) // resolve_property_test.go tells the variables of a loop
 func waiterInLoop(b *ssa.BasicBlock) bool {
 	seen := map[*ssa.BasicBlock]bool{}
 	stack := slices.Clone(b.Succs)

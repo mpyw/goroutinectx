@@ -1,0 +1,193 @@
+// The harness of oracle_test.go. It runs each generated function on every
+// path up to a bound, and prints what its goroutines did, as JSON.
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"os"
+	"slices"
+)
+
+const (
+	// maxChoices is how many calls of cond one run decides. The rest are
+	// false, which ends every loop.
+	maxChoices = 10
+	// maxRuns bounds the paths taken of one function.
+	maxRuns = 1500
+	// maxDepth ends closures that call each other for ever.
+	maxDepth = 60
+)
+
+// Site is what the goroutines started at one go statement did.
+type Site struct {
+	// Ran, Idle and Endless count them, those that never used ctx, and those
+	// that would never have ended, which are not in Idle.
+	Ran, Idle, Endless int
+	// Sent counts the runs in which one of them sent on the channel, and
+	// Blocked those in which some send, of any site, found it full.
+	Sent, Blocked int
+}
+
+// Function is what one generated function did.
+type Function struct {
+	Sites map[string]*Site
+	// Complete is whether every path was taken.
+	Complete bool
+}
+
+type key struct{}
+
+// goroutine is a goroutine that was started, and starts to run at a step.
+type goroutine struct {
+	site string
+	f    func()
+	at   int
+}
+
+var (
+	// choices are what cond gives in this run, and asked how many it gave.
+	choices   []bool
+	asked     int
+	cut       bool
+	steps     int
+	delay     int
+	pending   []goroutine
+	used      bool
+	full      bool
+	sent      = make(map[string]bool)
+	site      string
+	depth     int
+	exhausted = new(int)
+	result    *Function
+)
+
+func use(ctx context.Context) {
+	if ctx.Value(key{}) != nil {
+		used = true
+	}
+}
+
+func idle() {}
+
+func enter() {
+	if depth++; depth > maxDepth {
+		panic(exhausted)
+	}
+}
+
+func send(ch chan int) {
+	sent[site] = true
+	select {
+	case ch <- 1:
+	default:
+		full = true
+	}
+}
+
+func cond() bool {
+	if asked == maxChoices {
+		cut = true
+		return false
+	}
+	if asked == len(choices) {
+		choices = append(choices, false)
+	}
+	asked++
+	return choices[asked-1]
+}
+
+// step runs the goroutines whose time has come.
+func step() {
+	steps++
+	runUntil(steps)
+}
+
+func spawn(site string, f func()) {
+	pending = append(pending, goroutine{site, f, steps + delay})
+	runUntil(steps)
+}
+
+func runUntil(now int) {
+	for i := 0; i < len(pending); {
+		if g := pending[i]; g.at <= now {
+			pending = slices.Delete(pending, i, i+1)
+			run(g)
+		} else {
+			i++
+		}
+	}
+}
+
+func run(g goroutine) {
+	used, depth, site = false, 0, g.site
+	endless := false
+	func() {
+		defer func() {
+			if r := recover(); r == any(exhausted) {
+				endless = true
+			} else if r != nil {
+				panic(r)
+			}
+		}()
+		g.f()
+	}()
+	s := result.Sites[g.site]
+	if s == nil {
+		s = new(Site)
+		result.Sites[g.site] = s
+	}
+	s.Ran++
+	switch {
+	case endless:
+		s.Endless++
+	case !used:
+		s.Idle++
+	}
+}
+
+// explore runs f on each path, with each goroutine starting some steps after
+// its go statement.
+func explore(f func(context.Context)) *Function {
+	result = &Function{Sites: make(map[string]*Site), Complete: true}
+	ctx := context.WithValue(context.Background(), key{}, true)
+	choices = nil
+	for range maxRuns {
+		for _, delay = range []int{0, 1, 2, 3, 4, 5, 6, 8, 10, 14, 1 << 30} {
+			asked, steps, pending, cut, full = 0, 0, nil, false, false
+			clear(sent)
+			f(ctx)
+			runUntil(1 << 62)
+			for site := range sent {
+				result.Sites[site].Sent++
+				if full {
+					result.Sites[site].Blocked++
+				}
+			}
+		}
+		if cut {
+			result.Complete = false
+		}
+		// The next path flips the last choice that was false.
+		choices = choices[:asked]
+		for len(choices) > 0 && choices[len(choices)-1] {
+			choices = choices[:len(choices)-1]
+		}
+		if len(choices) == 0 {
+			return result
+		}
+		choices[len(choices)-1] = true
+	}
+	result.Complete = false
+	return result
+}
+
+func main() {
+	results := make(map[string]*Function)
+	for name, f := range functions {
+		results[name] = explore(f)
+	}
+	if err := json.NewEncoder(os.Stdout).Encode(results); err != nil {
+		panic(err)
+	}
+}
