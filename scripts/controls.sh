@@ -106,7 +106,9 @@ run() {
         cp -R proof "$dir/proof"
         cp "$copy" "$dir/$file"
         export GOROUTINECTX_LEAN_MODEL="$dir/proof/.lake/build/bin/gctxmodel"
-        build=(lake --dir "$dir/proof" build gctxmodel)
+        # lake is run from there, as elan reads lean-toolchain from the
+        # working directory.
+        build=(bash -c 'cd "$1" && lake build gctxmodel' build "$dir/proof")
     else
         printf '{"Replace":{"%s":"%s"}}\n' "$PWD/$file" "$copy" >"$dir/overlay.json"
         export GOFLAGS="${GOFLAGS:+$GOFLAGS }-overlay=$dir/overlay.json"
