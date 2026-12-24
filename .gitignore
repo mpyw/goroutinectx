@@ -33,3 +33,6 @@ TASKS.md
 
 # Modules that the golden check analyzes
 /.cache/
+
+# Failing inputs that rapid saves
+testdata/rapid/

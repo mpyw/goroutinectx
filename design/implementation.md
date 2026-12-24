@@ -349,6 +349,59 @@ func (c *MyChecker) CheckGoStmt(e *env.Env, ctxName string, s *site.Site) []anal
 > [!IMPORTANT]
 > A refactor must keep the golden diff empty. A change that changes reports on purpose updates the golden files in the same commit, and says why in its message.
 
+### Which Check to Use
+
+| You want to know | Use |
+|------------------|-----|
+| One pattern is reported, or passes | A fixture in `testdata/src` |
+| The code agrees with a simple definition on small inputs | A property test in `internal/flow` |
+| Two ways to write the same code get the same reports | A rewrite in `metamorphic_test.go` |
+| A report is true of a run of the code | `oracle_test.go` |
+| Nothing changes on real code | The [golden check](#golden-check) |
+| A test can fail at all | A control |
+
+### Controls
+
+`scripts/controls.sh` seeds one known bug at a time and requires a test to fail with it. A bug goes in through `-overlay`, so the checkout never changes.
+
+> [!NOTE]
+> Leave the controls to CI. Each one builds the code with its bug, so a local run fills the Go build cache.
+
+- When you fix a bug that a guard prevents, add a `control` that removes the guard
+- When no test catches a bug yet, use `open_control` and name what will catch it. It fails once a test does, so it can't be forgotten
+- When a refactor moves the code, the control says `INCONCLUSIVE`. Update its substitution
+- `CONTROLS_FILTER='#403'` runs only the ones whose name matches
+
+### Property Tests
+
+The `*_property_test.go` files check claims on generated programs with [rapid](https://pkg.go.dev/pgregory.net/rapid). Each compares the code with an answer found another way, never with a copy of the code.
+
+| Claim | Compared with |
+|-------|---------------|
+| The stores a load reads, and whether a variable may be unset | Every state a forward run of the function can reach |
+| The most sends of one run, and sites that exclude each other | The same |
+| What a remembered answer is, a question cut by the bound included | A new `Flow` for each question |
+| Which closures capture a context, on any graph of closures | Reachability on the graph |
+
+- The Property tests job of CI draws 1000 inputs. Locally the default is 100, or set `RAPID_CHECKS`
+- A test named `...Inputs` draws from fixed seeds and requires a minimum of each shape, so that a property can't pass for having nothing to check
+
+### Tests on Generated Programs
+
+`internal/progen` draws small functions that spawn goroutines. Two tests give them to the whole analyzer.
+
+- `metamorphic_test.go` rewrites a function to one that does the same, or changes the order of the functions. The reports must stay the same
+- `oracle_test.go` also runs the functions. Its harness, `testdata/oracle/main.go.txt`, takes each path up to a bound, and starts each goroutine at once or some steps later. It writes only to its output and needs no module
+
+| The oracle requires | Otherwise |
+|---------------------|-----------|
+| A go statement whose goroutines never use ctx is reported | A missed report (#403, #405) |
+| One whose goroutines all use ctx passes, in a settled function | A false report |
+| A waiter that passes never sends on the channel in a run where a send finds it full | A leaked goroutine passes (#242) |
+
+- A function is settled when no variable that a closure reads later is set again. In any other function, a closure is judged by every value it may read once it is made, so a false report is possible
+- A go statement that starts both kinds of goroutine may pass, as a variable that may hold a closure with ctx counts as ctx. The oracle only counts these
+
 ### Where a Test Case Goes
 
 | The case | Put it in |

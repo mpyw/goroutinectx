@@ -604,6 +604,8 @@ const resolvedMaxDepth = 16
 // question to a [Flow] follows in all, with the questions it asks in turn.
 // Depth alone does not bound the work: a variable copied from another on
 // each of many branches, a few levels deep, fans out at each level.
+//
+//declscope:shared(test) // flow_property_test.go cuts questions short of it
 const resolvedMaxSteps = 4096
 
 // resolvedWalk is one path of a question: how deep it is, and the Flow

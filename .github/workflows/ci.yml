@@ -32,6 +32,8 @@ jobs:
           go-version: ${{ matrix.go-version }}
 
       - name: Run tests with coverage
+        env:
+          RAPID_NOFAILFILE: 1
         run: go test -v -race -coverprofile=coverage.txt -covermode=atomic -coverpkg=./... ./...
 
       # Only the push run uploads. A pull request also runs on its merge
@@ -48,6 +50,27 @@ jobs:
           name: codecov-go${{ matrix.go-version }}
           use_oidc: true
         continue-on-error: true
+
+  # The property tests on more inputs than the Test job draws, which the race
+  # detector slows down.
+  property:
+    name: Property tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: '1.27'
+
+      - name: Run property tests
+        env:
+          RAPID_CHECKS: 1000
+          RAPID_NOFAILFILE: 1
+        run: go test -count=1 -timeout 20m . ./internal/flow
 
   golden:
     name: Golden
@@ -79,6 +102,25 @@ jobs:
 
       - name: Run the golden check
         run: GOROUTINECTX_GOLDEN=1 go test -v -count=1 -timeout=20m -run TestGolden ./cmd/goroutinectx
+
+  # Each seeded bug must make a check fail.
+  controls:
+    name: Controls
+    runs-on: ubuntu-latest
+    # A hang must fail the job, not hold the runner for GitHub's six hours.
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: Run the controls
+        run: ./scripts/controls.sh
 
   declscope:
     name: declscope

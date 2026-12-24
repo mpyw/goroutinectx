@@ -5,6 +5,8 @@ import (
 	"testing"
 
 	"golang.org/x/tools/go/ssa"
+
+	"github.com/mpyw/goroutinectx/internal/ctxkind"
 )
 
 // judgeTestPolicy judges a function literal by literal, and leaves every
@@ -144,6 +146,8 @@ func nested() {
 `
 
 // judgeSinkArg gives the value fn gives sink or sinkState.
+//
+//declscope:shared // flow_property_test.go asks about the value too
 func judgeSinkArg(t *testing.T, fn *ssa.Function) ssa.Value {
 	t.Helper()
 	for _, b := range fn.Blocks {
@@ -208,5 +212,55 @@ func TestJudgeCaptured(t *testing.T) {
 	inner := pkg.Func("nested").AnonFuncs[1].AnonFuncs[0].FreeVars[0]
 	if got := judgeCaptured(NewFlow(), judgeCapturingPolicy(), inner); got != Fail {
 		t.Errorf("a variable of an outer closure: judgeCaptured = %d, want Fail", got)
+	}
+}
+
+// judgeCallsSrc gives sink what all makes of two lists of funcs: one that
+// does not use ctx, decorated by a func that does, and one that uses ctx.
+const judgeCallsSrc = `package p
+
+import "context"
+
+func sink(func()) {}
+
+func all(fs []func()) func() {
+	return func() {
+		for _, f := range fs {
+			f()
+		}
+	}
+}
+
+func idleFirst(ctx context.Context, c bool) {
+	wrap := func(f func()) func() { return func() { _ = ctx.Err(); f() } }
+	g := wrap(all([]func(){func() {}}))
+	if c {
+		g = all([]func(){func() { _ = ctx.Err() }})
+	}
+	sink(g)
+}
+
+func usesFirst(ctx context.Context, c bool) {
+	wrap := func(f func()) func() { return func() { _ = ctx.Err(); f() } }
+	g := all([]func(){func() { _ = ctx.Err() }})
+	if c {
+		g = wrap(all([]func(){func() {}}))
+	}
+	sink(g)
+}
+`
+
+// TestJudgeFactoryPerCall checks that the closure a factory returns is judged
+// again for each call of the factory in one question, as what it runs is what
+// the call gives it (#403).
+func TestJudgeFactoryPerCall(t *testing.T) {
+	t.Parallel()
+
+	pkg := buildClosurePackage(t, judgeCallsSrc)
+	for _, fn := range []string{"idleFirst", "usesFirst"} {
+		p := &flowLiteralPolicy{flow: NewFlow(), kinds: ctxkind.New(pkg.Prog, nil, "", pkg.Pkg)}
+		if got := Judge(p.flow, p, judgeSinkArg(t, pkg.Func(fn))); !got.Passes() {
+			t.Errorf("%s: Judge = %d, want a pass", fn, got)
+		}
 	}
 }
