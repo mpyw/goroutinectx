@@ -72,6 +72,54 @@ jobs:
           RAPID_NOFAILFILE: 1
         run: go test -count=1 -timeout 20m . ./internal/flow
 
+  # The Lean proofs, and the tests that hold the Go code to the model they are
+  # about. lean-toolchain pins the Lean version.
+  proof:
+    name: Proof
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: '1.27'
+
+      - name: Cache the Lean toolchain
+        id: elan
+        uses: actions/cache@v6
+        with:
+          path: ~/.elan
+          key: elan-${{ runner.os }}-${{ hashFiles('proof/lean-toolchain') }}
+
+      - name: Install elan
+        if: steps.elan.outputs.cache-hit != 'true'
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --default-toolchain none
+
+      - name: Put elan on the path
+        run: echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Verify the proofs
+        run: ./proof/verify.sh
+
+      - name: Lint the tests against the model
+        run: go vet -tags leanmodel ./internal/...
+
+      - name: Compare the code with the model
+        env:
+          GOROUTINECTX_LEAN_MODEL: ${{ github.workspace }}/proof/.lake/build/bin/gctxmodel
+        run: go test -tags leanmodel -count=1 -run 'MatchesLean$' -v ./internal/flow
+
+      - name: Seed bugs on both sides
+        env:
+          GOROUTINECTX_LEAN_MODEL: ${{ github.workspace }}/proof/.lake/build/bin/gctxmodel
+        run: ./scripts/controls.sh
+
   golden:
     name: Golden
     runs-on: ubuntu-latest

@@ -1,0 +1,10 @@
+name = "GoroutineCtx"
+defaultTargets = ["GoroutineCtx", "gctxmodel"]
+
+[[lean_lib]]
+name = "GoroutineCtx"
+
+# The model as a program, which the Go differential tests run.
+[[lean_exe]]
+name = "gctxmodel"
+root = "Main"

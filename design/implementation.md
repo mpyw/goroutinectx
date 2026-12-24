@@ -358,7 +358,10 @@ func (c *MyChecker) CheckGoStmt(e *env.Env, ctxName string, s *site.Site) []anal
 | Two ways to write the same code get the same reports | A rewrite in `metamorphic_test.go` |
 | A report is true of a run of the code | `oracle_test.go` |
 | Nothing changes on real code | The [golden check](#golden-check) |
+| A rule is right on every input, however large or cyclic | A proof in `proof/` |
 | A test can fail at all | A control |
+
+A proof is for a rule whose mistakes need a cycle or a certain order of questions, as those escape tests. It costs the most, so use it last. A rule with a finite table of cases needs a test, not a proof.
 
 ### Controls
 
@@ -382,6 +385,8 @@ The `*_property_test.go` files check claims on generated programs with [rapid](h
 | The most sends of one run, and sites that exclude each other | The same |
 | What a remembered answer is, a question cut by the bound included | A new `Flow` for each question |
 | Which closures capture a context, on any graph of closures | Reachability on the graph |
+| Which groups of `-goroutine-deriver` a closure calls | Sets of functions, on every small input |
+| The verdict of values made from each other, in either order | Every value passes, until nothing changes |
 
 - The Property tests job of CI draws 1000 inputs. Locally the default is 100, or set `RAPID_CHECKS`
 - A test named `...Inputs` draws from fixed seeds and requires a minimum of each shape, so that a property can't pass for having nothing to check
@@ -401,6 +406,27 @@ The `*_property_test.go` files check claims on generated programs with [rapid](h
 
 - A function is settled when no variable that a closure reads later is set again. In any other function, a closure is judged by every value it may read once it is made, so a false report is possible
 - A go statement that starts both kinds of goroutine may pass, as a variable that may hold a closure with ctx counts as ctx. The oracle only counts these
+
+### Proofs
+
+`proof/` holds Lean 4 proofs. `./proof/verify.sh` builds them and checks that no step is assumed.
+
+| File in `proof/GoroutineCtx/` | Says |
+|------|------|
+| `Closure/Model.lean` | What `closureCaptures` does, as a Lean program |
+| `Closure/Exact.lean`, `Closure/Fuel.lean` | Any questions about closures, in any order, get the right answers (`answers_right`), and what a pass remembers is right |
+| `Closure/Counter.lean` | Each rule on what to remember is needed |
+| `Judge/Model.lean` | What `judgement` does (`settle`, `once`, `judgeAll`, `judgeAny`), as a Lean program |
+| `Judge/Exact.lean` | A judgement ends, and fails exactly when some value has a reason to (`judge_right`). The order of sources never matters (`judge_reorder`) |
+| `Judge/Counter.lean` | Without the rule of #403, or that of #408, a func that fails passes |
+
+- A proof is about the model, not the Go code. `TestClosureMatchesLean` and `TestJudgementMatchesLean` run both on generated inputs, and compare the answers and what is remembered:
+  ```bash
+  ./proof/verify.sh
+  GOROUTINECTX_LEAN_MODEL=$PWD/proof/.lake/build/bin/gctxmodel go test -tags leanmodel -run 'MatchesLean$' ./internal/flow
+  ```
+- The top of each model says what it leaves out. A proof says nothing about that
+- When you change a rule that is in a model, change the model and the proof in the same pull request
 
 ### Where a Test Case Goes
 

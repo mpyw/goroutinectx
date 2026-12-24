@@ -19,6 +19,10 @@
 # CI runs this. A local run fills the Go build cache, as each control builds the
 # code with its bug.
 #
+# The controls whose name starts with "lean" need GOROUTINECTX_LEAN_MODEL, the
+# built proof/.lake/build/bin/gctxmodel, and are left out without it. With it,
+# only they run.
+#
 # CONTROLS_FILTER  a regular expression on the names of the controls to run
 # CONTROLS_JOBS    how many run at once (default: half of the CPUs)
 
@@ -62,6 +66,11 @@ start() {
     if [ -n "$filter" ] && ! [[ $name =~ $filter ]]; then
         return
     fi
+    if [[ $name == lean* ]]; then
+        [ -n "${GOROUTINECTX_LEAN_MODEL:-}" ] || return
+    elif [ -n "${GOROUTINECTX_LEAN_MODEL:-}" ]; then
+        return
+    fi
     place=$((place + 1))
     # A command that fails on the unmodified tree would catch every bug.
     local command="${*:5}"
@@ -91,9 +100,21 @@ run() {
         echo "INCONCLUSIVE $name: the bug no longer applies to $file"
         return
     fi
-    printf '{"Replace":{"%s":"%s"}}\n' "$PWD/$file" "$copy" >"$dir/overlay.json"
-    export GOFLAGS="${GOFLAGS:+$GOFLAGS }-overlay=$dir/overlay.json"
-    if ! go build "./$(dirname "$file")" >"$dir/log" 2>&1; then
+    local build
+    if [[ $file == *.lean ]]; then
+        # The model is built with the bug in a copy of proof/.
+        cp -R proof "$dir/proof"
+        cp "$copy" "$dir/$file"
+        export GOROUTINECTX_LEAN_MODEL="$dir/proof/.lake/build/bin/gctxmodel"
+        # lake is run from there, as elan reads lean-toolchain from the
+        # working directory.
+        build=(bash -c 'cd "$1" && lake build gctxmodel' build "$dir/proof")
+    else
+        printf '{"Replace":{"%s":"%s"}}\n' "$PWD/$file" "$copy" >"$dir/overlay.json"
+        export GOFLAGS="${GOFLAGS:+$GOFLAGS }-overlay=$dir/overlay.json"
+        build=(go build "./$(dirname "$file")")
+    fi
+    if ! "${build[@]}" >"$dir/log" 2>&1; then
         echo "BROKEN $name: the code doesn't compile with the bug"
         cat "$dir/log"
     elif "$@" >"$dir/log" 2>&1; then
@@ -112,9 +133,10 @@ run() {
 
 fixtures=(go test -count=1 -timeout 10m -run '^TestAnalyzer$' .)
 unit=(go test -count=1 -timeout 10m ./internal/flow)
+lean=(go test -tags leanmodel -count=1 -timeout 10m -run "MatchesLean$" ./internal/flow)
 rewrites=(go test -count=1 -timeout 10m -run '^TestMetamorphic' .)
 oracle=(go test -count=1 -timeout 10m -run '^TestOracle' .)
-properties=(go test -count=1 -timeout 10m -run "Runs$|Leaves$|NewOneFinds$|OnGraphs$" ./internal/flow)
+properties=(go test -count=1 -timeout 10m -run "Runs$|Leaves$|NewOneFinds$|OnGraphs$|OnEveryCall$" ./internal/flow)
 
 resolve=internal/flow/resolve.go
 waiter=internal/flow/waiter.go
@@ -240,6 +262,18 @@ control "property: a closure verdict that depends on one still being judged is r
 control "property: a closure verdict found inside a factory is remembered" $closure \
     's/free := !closureFactoriesCalled\(f\)/free := true/' \
     "${properties[@]}"
+control "property: a deriver called in defer counts at the start" $closure \
+    's/\(includeDefer \|\| !call\.inDefer\) && //' \
+    "${properties[@]}"
+control "property: a group of derivers needs only its last" $closure \
+    's/range andGroup \{\n(\t\tmatches := func)/range andGroup[len(andGroup)-1:] {\n$1/' \
+    "${properties[@]}"
+control "property: a value judged again passes" $judge \
+    's/done \{\n\t\treturn verdict/done \&\& verdict == Pass {\n\t\treturn verdict\n\t} else if done {\n\t\treturn Pass/' \
+    "${properties[@]}"
+control "property: a verdict that rests on an assumed one is kept" $judge \
+    's/verdict == Fail \|\| !j\.stale/verdict == Fail || true/' \
+    "${properties[@]}"
 
 # So must the tests on generated programs.
 control "rewrites: a value judged again passes (#403)" $judge \
@@ -266,6 +300,38 @@ control "oracle: only the site with the most sends counts" $waiter \
 control "oracle: sites that both run are taken as alternatives" $waiter \
     's/return other == site \|\| .*/return true/' \
     "${oracle[@]}"
+
+# A bug on either side of the differential tests must show.
+control "lean: a closure verdict that depends on one still being judged is remembered" $closure \
+    's/if f\.closureLow >= depth \{/if true {/' \
+    "${lean[@]}"
+control "lean: a closure seen before in the question is taken as judged" $closure \
+    's/(!ok \|\| captures \|\| !free \{\n\t\t\tf\.closureLow) = 0/$1 = f.closureLow/' \
+    "${lean[@]}"
+control "lean: a closure verdict found inside a factory is remembered" $closure \
+    's/free := !closureFactoriesCalled\(f\)/free := true/' \
+    "${lean[@]}"
+control "lean: a value judged again passes" $judge \
+    's/done \{\n\t\treturn verdict/done \&\& verdict == Pass {\n\t\treturn verdict\n\t} else if done {\n\t\treturn Pass/' \
+    "${lean[@]}"
+control "lean: a verdict that rests on an assumed one is kept" $judge \
+    's/verdict == Fail \|\| !j\.stale/verdict == Fail || true/' \
+    "${lean[@]}"
+control "lean model: a value judged again passes" proof/GoroutineCtx/Judge/Model.lean \
+    's/if rule\.own then r else 2/2/' \
+    "${lean[@]}"
+control "lean model: no round is stale" proof/GoroutineCtx/Judge/Model.lean \
+    's/r\.2\.stale \|\| \(decide/r.2.stale \&\& (decide/' \
+    "${lean[@]}"
+control "lean model: a closure on the stack cuts at nothing" proof/GoroutineCtx/Closure/Model.lean \
+    's/low := min s\.low d/low := s.low/' \
+    "${lean[@]}"
+control "lean model: a closure seen before cuts at nothing" proof/GoroutineCtx/Closure/Model.lean \
+    's/\{ s with low := 0 \}/s/' \
+    "${lean[@]}"
+control "lean model: a parameter passes inside its factory" proof/GoroutineCtx/Closure/Model.lean \
+    's/\(!m\.contains f, s\)/(true || m.contains f, s)/' \
+    "${lean[@]}"
 
 wait
 if [ "$place" -eq 0 ]; then
