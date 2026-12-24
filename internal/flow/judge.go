@@ -62,13 +62,37 @@ type judgement struct {
 	f    *Flow
 	p    Policy
 	site Site
-	// seen are the values judged so far in the question: one judged again
-	// passes, as its verdict is already counted.
-	seen map[ssa.Value]bool
+	// judged holds the verdict of each value judged so far in the question,
+	// and Pass for one still being judged, which ends a cycle.
+	judged map[judgedKey]Verdict
+	// within is the call whose factory's result is being judged, the
+	// innermost one, or nil.
+	within *ssa.CallCommon
+}
+
+// judgedKey is a value, and the call within whose factory it is judged: a
+// parameter of the factory is judged by what that call gives it.
+type judgedKey struct {
+	v      ssa.Value
+	within *ssa.CallCommon
 }
 
 func newJudgement(f *Flow, p Policy, site Site) *judgement {
-	return &judgement{f: f, p: p, site: site, seen: make(map[ssa.Value]bool)}
+	return &judgement{f: f, p: p, site: site, judged: make(map[judgedKey]Verdict)}
+}
+
+// once gives the verdict of judge for v, or the one it gave before. A value
+// judged again does not pass for having been judged: [judgeAny] may have
+// dropped its Fail, as of a func given to a decorator that passes (#403).
+func (j *judgement) once(v ssa.Value, judge func() Verdict) Verdict {
+	key := judgedKey{v: v, within: j.within}
+	if verdict, done := j.judged[key]; done {
+		return verdict
+	}
+	j.judged[key] = Pass
+	verdict := judge()
+	j.judged[key] = verdict
+	return verdict
 }
 
 // judgeRank orders the verdicts from the worst: Fail, then FailDeferOnly,
@@ -123,25 +147,22 @@ func judgeBetter(a, b Verdict) Verdict {
 
 // value judges every source of v.
 func (j *judgement) value(v ssa.Value) Verdict {
-	if v == nil || j.seen[v] {
+	if v == nil {
 		return Pass
 	}
 	sources, _ := j.f.Sources(v)
 	return j.sources(v, sources)
 }
 
-// sources judges every one of sources, those of v, v being judged for the
-// first time.
+// sources judges every one of sources, those of v.
 func (j *judgement) sources(v ssa.Value, sources []Source) Verdict {
-	j.seen[v] = true
-	return judgeAll(sources, func(s Source) Verdict {
-		if s.Value != v {
-			if j.seen[s.Value] {
-				return Pass
+	return j.once(v, func() Verdict {
+		return judgeAll(sources, func(s Source) Verdict {
+			if s.Value == v {
+				return j.source(s)
 			}
-			j.seen[s.Value] = true
-		}
-		return j.source(s)
+			return j.once(s.Value, func() Verdict { return j.source(s) })
+		})
 	})
 }
 
@@ -211,6 +232,9 @@ func (j *judgement) call(call *ssa.CallCommon) Verdict {
 			defer func() { j.f.called[fn] = j.f.called[fn][:len(j.f.called[fn])-1] }()
 		}
 	}
+	outer := j.within
+	j.within = call
+	defer func() { j.within = outer }()
 	return judgeBetter(decorated, j.result(callees, 1))
 }
 
@@ -264,9 +288,6 @@ func (j *judgement) factory(fn *ssa.Function, depth int) Verdict {
 	}
 	return judgeAny(returned, func(ret Return) Verdict {
 		if depth == 1 {
-			if j.seen[ret.Value] {
-				return Pass
-			}
 			return j.sources(ret.Value, ret.Sources)
 		}
 		return j.result(ret.Sources, depth-1)

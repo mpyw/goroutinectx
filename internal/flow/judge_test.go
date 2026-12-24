@@ -109,6 +109,26 @@ func judgedBefore(n int) {
 	sink(wrap(bad, g))
 }
 
+func decoratedFirst(n int) {
+	bad := func() {}
+	decorate := func(f func()) func() { return func() { _ = n; f() } }
+	g := bad
+	if n > 0 {
+		g = decorate(bad)
+	}
+	sink(g)
+}
+
+func plainFirst(n int) {
+	bad := func() {}
+	decorate := func(f func()) func() { return func() { _ = n; f() } }
+	g := decorate(bad)
+	if n > 0 {
+		g = bad
+	}
+	sink(g)
+}
+
 func deep() { sinkState(next()` + strings.Repeat("()", 18) + `) }
 
 func escapes() {
@@ -140,8 +160,8 @@ func judgeSinkArg(t *testing.T, fn *ssa.Function) ssa.Value {
 }
 
 // TestJudgeFactories checks the factory rules at their edges: what cannot
-// be followed passes, and so does a value judged before in the question, as
-// its verdict is counted already.
+// be followed passes, and a value judged before in the question keeps its
+// verdict.
 func TestJudgeFactories(t *testing.T) {
 	t.Parallel()
 
@@ -158,8 +178,12 @@ func TestJudgeFactories(t *testing.T) {
 		{fn: "neverReturns", passes: true},
 		// A factory that returns its own call adds nothing to its verdict.
 		{fn: "recursive", passes: true},
-		// bad fails as the first argument, and passes as a source of g.
+		// bad fails as both arguments, and what wrap returns is Unknown.
 		{fn: "judgedBefore", passes: true},
+		// bad fails where it is given as it is, whether it was judged before
+		// as the argument of a decorator that passes or not (#403).
+		{fn: "decoratedFirst", passes: false},
+		{fn: "plainFirst", passes: false},
 		// A result more calls away than judgeMaxCalls is not followed.
 		{fn: "deep", passes: true},
 	} {
