@@ -161,6 +161,9 @@ control "a closure verdict found inside a factory is remembered" $closure \
 control "a value judged again passes (#403)" $judge \
     's/done \{\n\t\treturn verdict/done \&\& verdict == Pass {\n\t\treturn verdict\n\t} else if done {\n\t\treturn Pass/' \
     "${fixtures[@]}"
+control "a verdict that rests on an assumed one is kept (#408)" $judge \
+    's/verdict == Fail \|\| !j\.stale/verdict == Fail || true/' \
+    "${fixtures[@]}"
 control "a verdict inside a factory is reused outside it" $judge \
     's/within: j\.within\}/within: nil}/' \
     "${unit[@]}"
