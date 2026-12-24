@@ -146,14 +146,12 @@ func (f *Flow) Sources(v ssa.Value) (sources []Source, complete bool) {
 // CapturedSources gives what v reads when it reads a variable a closure
 // captures, each as a [Source]. For a free variable that is the value the
 // closure was made with, or for a variable captured by reference, every
-// value stored to it, as the closure may run after any of those stores. For
-// a field, or an element at a constant index, of a value, it is that part
-// of each value the value can be. Any other v is given as it is. Each is
-// given as it was stored, not followed further: ask [Flow.Sources] of it.
-// complete is false when they cannot all be followed.
-//
-// [Judge] does not read values this way: a load it follows sees only
-// the stores that reach it.
+// value stored to it that a load in the closure can read: one replaced
+// before the closure is made is not (#405). For a field, or an element at a
+// constant index, of a value, it is that part of each value the value can
+// be. Any other v is given as it is. Each is given as it was stored, not
+// followed further: ask [Flow.Sources] of it. complete is false when they
+// cannot all be followed.
 func (f *Flow) CapturedSources(v ssa.Value) (sources []Source, complete bool) {
 	defer f.ask()()
 	values, complete := resolvedCaptured(f, v)

@@ -164,11 +164,12 @@ func makers(n int) func() {
 }
 
 func use(n int) {
-	v := a
+	v := func() {}
+	v = a
 	if n > 0 {
 		v = b
 	}
-	func() { v() }()
+	defer func() { v() }()
 	v = nil
 }
 
@@ -208,13 +209,13 @@ func capturedCallees(fn *ssa.Function) []ssa.Value {
 }
 
 // TestFlowCapturedSources checks that CapturedSources reads a variable a
-// closure captures by every value stored to it, a field or an element at a
+// closure captures by every value it can read there, a field or an element at a
 // constant index by that part, and an element at any other index not at all.
 func TestFlowCapturedSources(t *testing.T) {
 	t.Parallel()
 
 	pkg := capturedPkg(t)
-	closure := pkg.Func("use").AnonFuncs[0]
+	closure := pkg.Func("use").AnonFuncs[1]
 	loaded := capturedCallees(closure)
 	parts := capturedCallees(pkg.Func("parts"))
 	if len(loaded) != 1 || len(parts) != 3 {
@@ -228,7 +229,8 @@ func TestFlowCapturedSources(t *testing.T) {
 		want     []ssa.Value
 		complete bool
 	}{
-		// Every store counts, the one after the closure is made too.
+		// The stores that reach the closure count, and the one after it is
+		// made. The first is replaced before.
 		{"variable", closure.FreeVars[0], []ssa.Value{pkg.Func("a"), b, nil}, true},
 		{"loaded", loaded[0], []ssa.Value{loaded[0]}, true},
 		{"field", parts[0], []ssa.Value{b}, true},

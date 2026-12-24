@@ -1001,3 +1001,280 @@ func goodFuncThroughPointerWrittenInClosure(ctx context.Context) {
 		go (*p)()
 	}()
 }
+
+// ===== Captured variable that holds a func with ctx at another time =====
+
+// [BAD]: Captured func variable whose func with ctx is replaced before
+//
+// The closure is made after fn is replaced, so it never runs the first
+// func (#405).
+func badCapturedFuncReplacedBeforeGoroutine(ctx context.Context) {
+	fn := func() { _ = ctx.Err() }
+	fn = func() {}
+	go func() { fn() }() // want `goroutine does not propagate context "ctx"`
+}
+
+// [BAD]: Captured func variable whose func with ctx is replaced before
+//
+// The closure is made after fn is replaced, so it never runs the first
+// func (#405).
+func badCapturedFuncReplacedBeforeErrgroup(ctx context.Context) {
+	fn := func() error { return ctx.Err() }
+	fn = func() error { return nil }
+	g := new(errgroup.Group)
+	g.Go(func() error { return fn() }) // want `errgroup.Group.Go\(\) closure should use context "ctx"`
+	_ = g.Wait()
+}
+
+// [BAD]: Captured func variable whose func with ctx is replaced before
+//
+// The closure is made after fn is replaced, so it never runs the first
+// func (#405).
+func badCapturedFuncReplacedBeforeWaitGroup(ctx context.Context) {
+	fn := func() { _ = ctx.Err() }
+	fn = func() {}
+	var wg sync.WaitGroup
+	wg.Go(func() { fn() }) // want `sync.WaitGroup.Go\(\) closure should use context "ctx"`
+	wg.Wait()
+}
+
+// [BAD]: Captured func variable whose func with ctx is replaced before
+//
+// The closure is made after fn is replaced, so it never runs the first
+// func (#405).
+func badCapturedFuncReplacedBeforeSpawner(ctx context.Context) {
+	fn := func() error { return ctx.Err() }
+	fn = func() error { return nil }
+	g := new(errgroup.Group)
+	runWithGroup(g, func() error { return fn() }) // want `runWithGroup\(\) func argument should use context "ctx"`
+	_ = g.Wait()
+}
+
+// [BAD]: Decorated closure whose func with ctx is replaced before
+//
+// The closure given to the decorator is judged as if it were spawned
+// directly (#405).
+func badDecoratedCapturedFuncReplacedBeforeGoroutine(ctx context.Context) {
+	decorate := func(f func()) func() { return func() { f() } }
+	fn := func() { _ = ctx.Err() }
+	fn = func() {}
+	go decorate(func() { fn() })() // want `goroutine does not propagate context "ctx"`
+}
+
+// [BAD]: Decorated closure whose func with ctx is replaced before
+//
+// The closure given to the decorator is judged as if it were spawned
+// directly (#405).
+func badDecoratedCapturedFuncReplacedBeforeErrgroup(ctx context.Context) {
+	decorate := func(f func() error) func() error { return func() error { return f() } }
+	fn := func() error { return ctx.Err() }
+	fn = func() error { return nil }
+	g := new(errgroup.Group)
+	g.Go(decorate(func() error { return fn() })) // want `errgroup.Group.Go\(\) closure should use context "ctx"`
+	_ = g.Wait()
+}
+
+// [BAD]: Decorated closure whose func with ctx is replaced before
+//
+// The closure given to the decorator is judged as if it were spawned
+// directly (#405).
+func badDecoratedCapturedFuncReplacedBeforeWaitGroup(ctx context.Context) {
+	decorate := func(f func()) func() { return func() { f() } }
+	fn := func() { _ = ctx.Err() }
+	fn = func() {}
+	var wg sync.WaitGroup
+	wg.Go(decorate(func() { fn() })) // want `sync.WaitGroup.Go\(\) closure should use context "ctx"`
+	wg.Wait()
+}
+
+// [BAD]: Decorated closure whose func with ctx is replaced before
+//
+// The closure given to the decorator is judged as if it were spawned
+// directly (#405).
+func badDecoratedCapturedFuncReplacedBeforeSpawner(ctx context.Context) {
+	decorate := func(f func() error) func() error { return func() error { return f() } }
+	fn := func() error { return ctx.Err() }
+	fn = func() error { return nil }
+	g := new(errgroup.Group)
+	runWithGroup(g, decorate(func() error { return fn() })) // want `runWithGroup\(\) func argument should use context "ctx"`
+	_ = g.Wait()
+}
+
+// [BAD]: Decorated func variable set to a func with ctx after
+//
+// The decorator is given what fn holds at the call. The last line makes fn
+// a captured variable (#405).
+func badDecoratedFuncSetAfterGoroutine(ctx context.Context) {
+	decorate := func(f func()) func() { return func() { f() } }
+	fn := func() {}
+	go decorate(fn)() // want `goroutine does not propagate context "ctx"`
+	fn = func() { _ = ctx.Err() }
+	_ = func() { fn() }
+}
+
+// [BAD]: Decorated func variable set to a func with ctx after
+//
+// The decorator is given what fn holds at the call. The last line makes fn
+// a captured variable (#405).
+func badDecoratedFuncSetAfterErrgroup(ctx context.Context) {
+	decorate := func(f func() error) func() error { return func() error { return f() } }
+	fn := func() error { return nil }
+	g := new(errgroup.Group)
+	g.Go(decorate(fn)) // want `errgroup.Group.Go\(\) closure should use context "ctx"`
+	_ = g.Wait()
+	fn = func() error { return ctx.Err() }
+	_ = func() error { return fn() }
+}
+
+// [BAD]: Decorated func variable set to a func with ctx after
+//
+// The decorator is given what fn holds at the call. The last line makes fn
+// a captured variable (#405).
+func badDecoratedFuncSetAfterWaitGroup(ctx context.Context) {
+	decorate := func(f func()) func() { return func() { f() } }
+	fn := func() {}
+	var wg sync.WaitGroup
+	wg.Go(decorate(fn)) // want `sync.WaitGroup.Go\(\) closure should use context "ctx"`
+	wg.Wait()
+	fn = func() { _ = ctx.Err() }
+	_ = func() { fn() }
+}
+
+// [BAD]: Decorated func variable set to a func with ctx after
+//
+// The decorator is given what fn holds at the call. The last line makes fn
+// a captured variable (#405).
+func badDecoratedFuncSetAfterSpawner(ctx context.Context) {
+	decorate := func(f func() error) func() error { return func() error { return f() } }
+	fn := func() error { return nil }
+	g := new(errgroup.Group)
+	runWithGroup(g, decorate(fn)) // want `runWithGroup\(\) func argument should use context "ctx"`
+	_ = g.Wait()
+	fn = func() error { return ctx.Err() }
+	_ = func() error { return fn() }
+}
+
+// [GOOD]: Captured func variable set to a func with ctx after
+//
+// The goroutine may run after fn is set.
+func goodCapturedFuncSetAfterGoroutine(ctx context.Context) {
+	fn := func() {}
+	go func() { fn() }()
+	fn = func() { _ = ctx.Err() }
+}
+
+// [GOOD]: Captured func variable set to a func with ctx after
+//
+// The goroutine may run after fn is set.
+func goodCapturedFuncSetAfterErrgroup(ctx context.Context) {
+	fn := func() error { return nil }
+	g := new(errgroup.Group)
+	g.Go(func() error { return fn() })
+	fn = func() error { return ctx.Err() }
+	_ = g.Wait()
+}
+
+// [GOOD]: Captured func variable set to a func with ctx after
+//
+// The goroutine may run after fn is set.
+func goodCapturedFuncSetAfterWaitGroup(ctx context.Context) {
+	fn := func() {}
+	var wg sync.WaitGroup
+	wg.Go(func() { fn() })
+	fn = func() { _ = ctx.Err() }
+	wg.Wait()
+}
+
+// [GOOD]: Captured func variable set to a func with ctx after
+//
+// The goroutine may run after fn is set.
+func goodCapturedFuncSetAfterSpawner(ctx context.Context) {
+	fn := func() error { return nil }
+	g := new(errgroup.Group)
+	runWithGroup(g, func() error { return fn() })
+	fn = func() error { return ctx.Err() }
+	_ = g.Wait()
+}
+
+// [GOOD]: Decorated func variable whose func without ctx is replaced before
+//
+// The decorator is given the func that uses ctx.
+func goodDecoratedFuncReplacedBeforeGoroutine(ctx context.Context) {
+	decorate := func(f func()) func() { return func() { f() } }
+	fn := func() {}
+	fn = func() { _ = ctx.Err() }
+	go decorate(fn)()
+	_ = func() { fn() }
+}
+
+// [GOOD]: Decorated func variable whose func without ctx is replaced before
+//
+// The decorator is given the func that uses ctx.
+func goodDecoratedFuncReplacedBeforeErrgroup(ctx context.Context) {
+	decorate := func(f func() error) func() error { return func() error { return f() } }
+	fn := func() error { return nil }
+	fn = func() error { return ctx.Err() }
+	g := new(errgroup.Group)
+	g.Go(decorate(fn))
+	_ = g.Wait()
+	_ = func() error { return fn() }
+}
+
+// [GOOD]: Decorated func variable whose func without ctx is replaced before
+//
+// The decorator is given the func that uses ctx.
+func goodDecoratedFuncReplacedBeforeWaitGroup(ctx context.Context) {
+	decorate := func(f func()) func() { return func() { f() } }
+	fn := func() {}
+	fn = func() { _ = ctx.Err() }
+	var wg sync.WaitGroup
+	wg.Go(decorate(fn))
+	wg.Wait()
+	_ = func() { fn() }
+}
+
+// [GOOD]: Decorated func variable whose func without ctx is replaced before
+//
+// The decorator is given the func that uses ctx.
+func goodDecoratedFuncReplacedBeforeSpawner(ctx context.Context) {
+	decorate := func(f func() error) func() error { return func() error { return f() } }
+	fn := func() error { return nil }
+	fn = func() error { return ctx.Err() }
+	g := new(errgroup.Group)
+	runWithGroup(g, decorate(fn))
+	_ = g.Wait()
+	_ = func() error { return fn() }
+}
+
+// queuedFuncs are the funcs given to enqueueFunc.
+var queuedFuncs []func()
+
+func runQueuedFuncs() {
+	for _, f := range queuedFuncs {
+		f()
+	}
+}
+
+// enqueueFunc returns a factory of a func that runs f, by way of the queue.
+func enqueueFunc(f func()) func() func() {
+	queuedFuncs = append(queuedFuncs, f)
+	return func() func() { return func() { runQueuedFuncs() } }
+}
+
+// [GOOD]: Func with ctx given to a factory whose result is called twice
+//
+// The factory is given a func that uses ctx, as a decorator is.
+func goodFuncGivenToNestedFactoryGoroutine(ctx context.Context) {
+	go enqueueFunc(func() { _ = ctx.Err() })()()
+}
+
+// [BAD]: Func set to one with ctx after it is given to a factory whose result is called twice
+//
+// The factory is given what fn holds at the call. The last line makes fn a
+// captured variable (#405).
+func badFuncGivenToNestedFactorySetAfterGoroutine(ctx context.Context) {
+	fn := func() {}
+	go enqueueFunc(fn)()() // want `goroutine does not propagate context "ctx"`
+	fn = func() { _ = ctx.Err() }
+	_ = func() { fn() }
+}
