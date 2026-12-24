@@ -260,6 +260,12 @@ control "property: a closure verdict that depends on one still being judged is r
 control "property: a closure verdict found inside a factory is remembered" $closure \
     's/free := !closureFactoriesCalled\(f\)/free := true/' \
     "${properties[@]}"
+control "property: a value judged again passes" $judge \
+    's/done \{\n\t\treturn verdict/done \&\& verdict == Pass {\n\t\treturn verdict\n\t} else if done {\n\t\treturn Pass/' \
+    "${properties[@]}"
+control "property: a verdict that rests on an assumed one is kept" $judge \
+    's/verdict == Fail \|\| !j\.stale/verdict == Fail || true/' \
+    "${properties[@]}"
 
 # So must the tests on generated programs.
 control "rewrites: a value judged again passes (#403)" $judge \
@@ -296,6 +302,18 @@ control "lean: a closure seen before in the question is taken as judged" $closur
     "${lean[@]}"
 control "lean: a closure verdict found inside a factory is remembered" $closure \
     's/free := !closureFactoriesCalled\(f\)/free := true/' \
+    "${lean[@]}"
+control "lean: a value judged again passes" $judge \
+    's/done \{\n\t\treturn verdict/done \&\& verdict == Pass {\n\t\treturn verdict\n\t} else if done {\n\t\treturn Pass/' \
+    "${lean[@]}"
+control "lean: a verdict that rests on an assumed one is kept" $judge \
+    's/verdict == Fail \|\| !j\.stale/verdict == Fail || true/' \
+    "${lean[@]}"
+control "lean model: a value judged again passes" proof/GoroutineCtx/Judge/Model.lean \
+    's/if rule\.own then r else 2/2/' \
+    "${lean[@]}"
+control "lean model: no round is stale" proof/GoroutineCtx/Judge/Model.lean \
+    's/r\.2\.stale \|\| \(decide/r.2.stale \&\& (decide/' \
     "${lean[@]}"
 control "lean model: a closure on the stack cuts at nothing" proof/GoroutineCtx/Closure/Model.lean \
     's/low := min s\.low d/low := s.low/' \

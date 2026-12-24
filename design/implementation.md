@@ -414,8 +414,11 @@ The `*_property_test.go` files check claims on generated programs with [rapid](h
 | `Closure/Model.lean` | What `closureCaptures` does, as a Lean program |
 | `Closure/Exact.lean`, `Closure/Fuel.lean` | Any questions about closures, in any order, get the right answers (`answers_right`), and what a pass remembers is right |
 | `Closure/Counter.lean` | Each rule on what to remember is needed |
+| `Judge/Model.lean` | What `judgement` does (`settle`, `once`, `judgeAll`, `judgeAny`), as a Lean program |
+| `Judge/Exact.lean` | A judgement ends, and fails exactly when some value has a reason to (`judge_right`). The order of sources never matters (`judge_reorder`) |
+| `Judge/Counter.lean` | Without the rule of #403, or that of #408, a func that fails passes |
 
-- A proof is about the model, not the Go code. `TestClosureMatchesLean` runs both on generated programs, and compares the answers and what is remembered:
+- A proof is about the model, not the Go code. `TestClosureMatchesLean` and `TestJudgementMatchesLean` run both on generated inputs, and compare the answers and what is remembered:
   ```bash
   ./proof/verify.sh
   GOROUTINECTX_LEAN_MODEL=$PWD/proof/.lake/build/bin/gctxmodel go test -tags leanmodel -run 'MatchesLean$' ./internal/flow
