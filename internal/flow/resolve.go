@@ -120,10 +120,11 @@ func resolvedLoaded(v ssa.Value, w resolvedWalk) (values []ssa.Value, isLoad, ok
 
 // resolvedCaptured gives the values v reads when it reads a variable a
 // closure captures: for a free variable, the value the closure was made
-// with, or for a variable captured by reference, every value stored to it;
-// for a field, or an element at a constant index, of a value, that part of
-// each value the value can be. Any other v is given as it is. ok is false
-// when they cannot all be followed.
+// with, or for a variable captured by reference, every value a load in the
+// closure can read, as [resolvedScanFromClosure] tells; for a field, or an
+// element at a constant index, of a value, that part of each value the value
+// can be. Any other v is given as it is. ok is false when they cannot all
+// be followed.
 //
 //declscope:shared // flow.go gives their sources as those of a captured variable
 func resolvedCaptured(f *Flow, v ssa.Value) (values []ssa.Value, ok bool) {
@@ -131,7 +132,9 @@ func resolvedCaptured(f *Flow, v ssa.Value) (values []ssa.Value, ok bool) {
 	switch x := v.(type) {
 	case *ssa.FreeVar:
 		if _, isPtr := x.Type().Underlying().(*types.Pointer); isPtr {
-			return resolvedStoresAt(x, nil, w)
+			// No store is in the closure, or the variable is not followed, so
+			// a load anywhere in it reads the same.
+			return resolvedStoresAt(x, x.Parent().Blocks[0].Instrs[0], w)
 		}
 		binding, ok := resolvedBinding(x)
 		if !ok {

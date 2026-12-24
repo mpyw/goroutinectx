@@ -211,12 +211,7 @@ func (j *judgement) call(call *ssa.CallCommon) Verdict {
 	if j.p.FactoryCall(call) {
 		return Pass
 	}
-	decorated := judgeAny(call.Args, func(arg ssa.Value) Verdict {
-		if _, isFunc := arg.Type().Underlying().(*types.Signature); !isFunc {
-			return Fail
-		}
-		return j.value(arg)
-	})
+	decorated := j.decorated(call)
 	if decorated.Passes() {
 		return Pass
 	}
@@ -236,6 +231,17 @@ func (j *judgement) call(call *ssa.CallCommon) Verdict {
 	j.within = call
 	defer func() { j.within = outer }()
 	return judgeBetter(decorated, j.result(callees, 1))
+}
+
+// decorated gives the best verdict of the funcs call is given, Fail for
+// none.
+func (j *judgement) decorated(call *ssa.CallCommon) Verdict {
+	return judgeAny(call.Args, func(arg ssa.Value) Verdict {
+		if _, isFunc := arg.Type().Underlying().(*types.Signature); !isFunc {
+			return Fail
+		}
+		return j.value(arg)
+	})
 }
 
 // judgeMaxCalls bounds how many calls away a factory's result is followed,
@@ -262,6 +268,8 @@ func (j *judgement) result(sources []Source, depth int) Verdict {
 			return Pass
 		case call.Common().IsInvoke():
 			return Unknown
+		case j.decorated(call.Common()).Passes():
+			return Pass
 		}
 		callees, _ := j.f.Sources(call.Common().Value)
 		return j.result(callees, depth+1)

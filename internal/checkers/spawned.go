@@ -1,6 +1,7 @@
 package checkers
 
 import (
+	"go/types"
 	"slices"
 
 	"golang.org/x/tools/go/ssa"
@@ -122,10 +123,15 @@ func (p *spawnedContextPolicy) Call(call *ssa.CallCommon) flow.Verdict {
 }
 
 // FactoryCall passes a factory given a context other than a fresh one, as
-// [ctxkind.Given] counts one.
+// [ctxkind.Given] counts one. A func it is given is left to [flow.Judge],
+// which judges it as if it were spawned directly. Its variable may hold a
+// context at another time only (#405).
 func (p *spawnedContextPolicy) FactoryCall(call *ssa.CallCommon) bool {
 	var args []ssa.Value
 	for _, arg := range call.Args {
+		if _, isFunc := arg.Type().Underlying().(*types.Signature); isFunc && !p.e.Kinds.Is(arg.Type(), ctxkind.Given) {
+			continue
+		}
 		args = append(args, p.e.Flow.CapturedValues(arg)...)
 	}
 	return p.e.Kinds.Involves(ctxkind.Given, args...) && !p.e.Flow.GivesOnlyFreshContext(call, p.e.Kinds)
