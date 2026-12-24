@@ -11,9 +11,9 @@ Left out:
 - How a value is taken apart. Its formula is given
 - What the policy says of a func literal. It is a leaf. A literal that the policy judges by a new
   question about the same values is a question of its own there
-- What the key of a value holds. A key is a number here, with one formula. In the analyzer a key
-  is a value and the innermost call followed, and a parameter also looks at the calls further out
-  (`Flow.called`). They differ only when a factory's own body is judged and calls it again
+- That a key has one formula. A key is a number here. In the analyzer it is a value and the
+  innermost call followed. A parameter reached there is one of the function that call runs, so
+  the calls further out (`Flow.called`) change nothing. No proof covers this
 -/
 
 namespace GoroutineCtx.Judge
