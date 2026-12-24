@@ -144,6 +144,9 @@ control "a source list cut by the bound is remembered" $resolve \
 control "a part cut by the bound is remembered" $resolve \
     's/(if w\.f\.cuts) == (cuts \{\n\t\tw\.f\.parts)/$1 >= $2/' \
     "${unit[@]}"
+control "a part is resolved again for each store that leads to it (#169)" $resolve \
+    's/w\.f\.parts\[key\]; ok \{/w.f.parts[key]; ok \&\& false {/' \
+    "${unit[@]}"
 control "a closure verdict cut by the bound is remembered" $closure \
     's/if free && f\.cuts == cuts/if free \&\& f.cuts >= cuts/' \
     "${unit[@]}"

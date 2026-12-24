@@ -1,10 +1,12 @@
 package flow
 
 import (
+	"fmt"
 	"go/constant"
 	"go/token"
 	"go/types"
 	"slices"
+	"strings"
 	"testing"
 
 	"golang.org/x/tools/go/ssa"
@@ -223,5 +225,35 @@ func TestResolvedPartWrittenLater(t *testing.T) {
 	v := judgeSinkArg(t, buildClosurePackage(t, resolvedPartSrc).Func("h"))
 	if sources, complete := NewFlow().Sources(v); complete {
 		t.Errorf("Sources = %v and nothing else, though a part of it was set later", sources)
+	}
+}
+
+// TestResolvedFanOutIsLinear checks that a struct field copied from another
+// variable on each of many branches, a few levels deep, is resolved in work
+// linear in the code, not exponential (#169). Each store is resolved once, and
+// each value is kept once.
+func TestResolvedFanOutIsLinear(t *testing.T) {
+	t.Parallel()
+
+	const levels, branches = 6, 31
+	var src strings.Builder
+	src.WriteString("package p\n\ntype holder struct{ fn func() }\n\nfunc sink(func()) {}\n\n")
+	src.WriteString("func h(n int) {\n\tvar v0 holder\n\tv0.fn = func() {}\n\t_ = v0.fn\n")
+	for i := 1; i <= levels; i++ {
+		fmt.Fprintf(&src, "\tvar v%d holder\n\tswitch n {\n", i)
+		for c := range branches {
+			fmt.Fprintf(&src, "\tcase %d:\n\t\tv%d = v%d\n", c, i, i-1)
+		}
+		fmt.Fprintf(&src, "\t}\n\t_ = v%d.fn\n", i)
+	}
+	fmt.Fprintf(&src, "\tsink(v%d.fn)\n}\n", levels)
+
+	f := NewFlow()
+	sources, complete := f.Sources(judgeSinkArg(t, buildClosurePackage(t, src.String()).Func("h")))
+	if !complete || len(sources) != 1 || sources[0].Kind != SourceLiteral {
+		t.Errorf("Sources = %v, %v, want the one literal", sources, complete)
+	}
+	if limit := 5 * levels * branches; f.steps > limit {
+		t.Errorf("the question took %d steps, want at most %d", f.steps, limit)
 	}
 }
