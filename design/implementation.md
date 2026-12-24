@@ -358,7 +358,10 @@ func (c *MyChecker) CheckGoStmt(e *env.Env, ctxName string, s *site.Site) []anal
 | Two ways to write the same code get the same reports | A rewrite in `metamorphic_test.go` |
 | A report is true of a run of the code | `oracle_test.go` |
 | Nothing changes on real code | The [golden check](#golden-check) |
+| A rule is right on every input, however large or cyclic | A proof in `proof/` |
 | A test can fail at all | A control |
+
+A proof is for a rule whose mistakes need a cycle or a certain order of questions, as those escape tests. It costs the most, so use it last. A rule with a finite table of cases needs a test, not a proof.
 
 ### Controls
 
@@ -401,6 +404,24 @@ The `*_property_test.go` files check claims on generated programs with [rapid](h
 
 - A function is settled when no variable that a closure reads later is set again. In any other function, a closure is judged by every value it may read once it is made, so a false report is possible
 - A go statement that starts both kinds of goroutine may pass, as a variable that may hold a closure with ctx counts as ctx. The oracle only counts these
+
+### Proofs
+
+`proof/` holds Lean 4 proofs. `./proof/verify.sh` builds them and checks that no step is assumed.
+
+| File in `proof/GoroutineCtx/` | Says |
+|------|------|
+| `Closure/Model.lean` | What `closureCaptures` does, as a Lean program |
+| `Closure/Exact.lean`, `Closure/Fuel.lean` | Any questions about closures, in any order, get the right answers (`answers_right`), and what a pass remembers is right |
+| `Closure/Counter.lean` | Each rule on what to remember is needed |
+
+- A proof is about the model, not the Go code. `TestClosureMatchesLean` runs both on generated programs, and compares the answers and what is remembered:
+  ```bash
+  ./proof/verify.sh
+  GOROUTINECTX_LEAN_MODEL=$PWD/proof/.lake/build/bin/gctxmodel go test -tags leanmodel -run 'MatchesLean$' ./internal/flow
+  ```
+- The top of each model says what it leaves out. A proof says nothing about that
+- When you change a rule that is in a model, change the model and the proof in the same pull request
 
 ### Where a Test Case Goes
 

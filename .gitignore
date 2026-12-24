@@ -36,3 +36,6 @@ TASKS.md
 
 # Failing inputs that rapid saves
 testdata/rapid/
+
+# The built proofs
+proof/.lake/
