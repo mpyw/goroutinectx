@@ -197,3 +197,31 @@ func k() func() int {
 		t.Errorf("resolvedStoresAt(x) = %v, %v, want both stores, true", values, ok)
 	}
 }
+
+// resolvedPartSrc sets a part of a struct, after the whole of it.
+const resolvedPartSrc = `package p
+
+type inner struct{ f func() }
+
+type holder struct{ in inner }
+
+func sinkInner(inner) {}
+
+func h(given inner) {
+	var a holder
+	a.in = given
+	a.in.f = func() {}
+	sinkInner(a.in)
+}
+`
+
+// TestResolvedPartWrittenLater checks that a struct is not taken as the value
+// stored last to the whole of it when a part of it was set since.
+func TestResolvedPartWrittenLater(t *testing.T) {
+	t.Parallel()
+
+	v := judgeSinkArg(t, buildClosurePackage(t, resolvedPartSrc).Func("h"))
+	if sources, complete := NewFlow().Sources(v); complete {
+		t.Errorf("Sources = %v and nothing else, though a part of it was set later", sources)
+	}
+}

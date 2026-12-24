@@ -131,6 +131,16 @@ func plainFirst(n int) {
 	sink(g)
 }
 
+func remk(f func()) func() {
+	bad := func() {}
+	g := f
+	if f == nil {
+		g = remk(bad)
+	}
+	sink(g)
+	return f
+}
+
 func deep() { sinkState(next()` + strings.Repeat("()", 18) + `) }
 
 func escapes() {
@@ -188,6 +198,9 @@ func TestJudgeFactories(t *testing.T) {
 		// as the argument of a decorator that passes or not (#403).
 		{fn: "decoratedFirst", passes: false},
 		{fn: "plainFirst", passes: false},
+		// f is not known as the parameter it is, and is what a call of the
+		// factory gives it in the call's result.
+		{fn: "remk", passes: false},
 		// A result more calls away than judgeMaxCalls is not followed.
 		{fn: "deep", passes: true},
 	} {

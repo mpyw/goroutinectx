@@ -132,7 +132,7 @@ control "a store does not end the path behind it (#146)" $resolve \
     "${fixtures[@]}"
 control "a write to a part hides nothing of the whole" $resolve \
     's/partial = partial \|\| part/_ = part/' \
-    "${fixtures[@]}"
+    "${unit[@]}"
 control "a closure run at once reads the stores after it (#272)" $resolve \
     's/inRun && atOnce \{/inRun \&\& atOnce \&\& false {/' \
     "${fixtures[@]}"
@@ -166,7 +166,7 @@ control "a parameter of a followed factory passes" $judge \
     "${fixtures[@]}"
 
 control "a value a captured variable held before counts (#405)" $resolve \
-    's/return resolvedStoresAt\(x, x\.Parent\(\)\.Blocks\[0\]\.Instrs\[0\], w\)/return resolvedStoresAt(x, nil, w)/' \
+    's/if !resolvedScanFromClosure\(at, a, take\) \{/if true {/' \
     "${fixtures[@]}"
 control "a value the variable of a func argument holds later counts (#405)" $spawned \
     's/isFunc && !p\.e\.Kinds/isFunc \&\& false \&\& !p.e.Kinds/' \
@@ -239,20 +239,20 @@ control "property: a closure verdict found inside a factory is remembered" $clos
 control "rewrites: a value judged again passes (#403)" $judge \
     's/done \{\n\t\treturn verdict/done \&\& verdict == Pass {\n\t\treturn verdict\n\t} else if done {\n\t\treturn Pass/' \
     "${rewrites[@]}"
-control "rewrites: a closure verdict found inside a factory is remembered" $closure \
-    's/free := !closureFactoriesCalled\(f\)/free := true/' \
+control "rewrites: a store does not end the path behind it" $resolve \
+    's/(stored = resolvedAppendNew\(stored, st\.Val\)\n\t\t\}\n\t\treturn) ok && st\.Addr == a/$1 false/' \
     "${rewrites[@]}"
-control "oracle: a value judged again passes (#403)" $judge \
-    's/done \{\n\t\treturn verdict/done \&\& verdict == Pass {\n\t\treturn verdict\n\t} else if done {\n\t\treturn Pass/' \
+control "oracle: a parameter of a followed factory passes" $judge \
+    's/if len\(j\.f\.called\[s\.Value\.Parent\(\)\]\) == 0 \{/if true {/' \
+    "${oracle[@]}"
+control "oracle: a func given to a factory does not count" $judge \
+    's/decorated := j\.decorated\(call\)/decorated := Fail/' \
     "${oracle[@]}"
 control "oracle: a value a captured variable held before counts (#405)" $resolve \
-    's/return resolvedStoresAt\(x, x\.Parent\(\)\.Blocks\[0\]\.Instrs\[0\], w\)/return resolvedStoresAt(x, nil, w)/' \
+    's/if !resolvedScanFromClosure\(at, a, take\) \{/if true {/' \
     "${oracle[@]}"
 control "oracle: a value the variable of a func argument holds later counts (#405)" $spawned \
     's/isFunc && !p\.e\.Kinds/isFunc \&\& false \&\& !p.e.Kinds/' \
-    "${oracle[@]}"
-control "oracle: a store does not end the path behind it" $resolve \
-    's/(stored = resolvedAppendNew\(stored, st\.Val\)\n\t\t\}\n\t\treturn) ok && st\.Addr == a/$1 false/' \
     "${oracle[@]}"
 control "oracle: only the site with the most sends counts" $waiter \
     's/most\[site\] = alternatives\[site\] \+ next/most[site] = max(alternatives[site], next)/' \

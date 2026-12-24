@@ -195,7 +195,32 @@ func Settled(body []Stmt) bool {
 
 func draw(g *generator) []Stmt {
 	body, vars := g.stmts(2, nil)
+	if !g.waiters && len(vars) > 0 && rapid.Bool().Draw(g.t, "join") {
+		return append(body, g.join(vars)...)
+	}
 	return append(body, g.spawn(vars))
+}
+
+// join draws a go statement that runs what one of two branches makes of the
+// same variable. So one func is judged twice, as it is and inside others
+// (#403).
+func (g *generator) join(vars []Var) []Stmt {
+	read := &Expr{Kind: Read, Var: rapid.SampledFrom(vars).Draw(g.t, "joined")}
+	joined := Var{Name: fmt.Sprintf("v%d", g.vars)}
+	g.vars++
+	branch := func() []Stmt {
+		e := read
+		if kind := rapid.SampledFrom([]ExprKind{Read, Decorated, DecoratedCtx, Wrapped}).Draw(g.t, "branch"); kind != Read {
+			e = &Expr{Kind: kind, Arg: read}
+		}
+		return []Stmt{{Kind: Assign, Var: joined, Expr: e}}
+	}
+	g.sites++
+	return []Stmt{
+		{Kind: Declare, Var: joined, Expr: read},
+		{Kind: If, Body: branch(), Else: branch()},
+		{Kind: Go, Site: fmt.Sprintf("g%d", g.sites), Expr: &Expr{Kind: Read, Var: joined}},
+	}
 }
 
 type generator struct {
