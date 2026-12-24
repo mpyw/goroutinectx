@@ -134,7 +134,7 @@ unit=(go test -count=1 -timeout 10m ./internal/flow)
 lean=(go test -tags leanmodel -count=1 -timeout 10m -run "MatchesLean$" ./internal/flow)
 rewrites=(go test -count=1 -timeout 10m -run '^TestMetamorphic' .)
 oracle=(go test -count=1 -timeout 10m -run '^TestOracle' .)
-properties=(go test -count=1 -timeout 10m -run "Runs$|Leaves$|NewOneFinds$|OnGraphs$" ./internal/flow)
+properties=(go test -count=1 -timeout 10m -run "Runs$|Leaves$|NewOneFinds$|OnGraphs$|OnEveryCall$" ./internal/flow)
 
 resolve=internal/flow/resolve.go
 waiter=internal/flow/waiter.go
@@ -259,6 +259,12 @@ control "property: a closure verdict that depends on one still being judged is r
     "${properties[@]}"
 control "property: a closure verdict found inside a factory is remembered" $closure \
     's/free := !closureFactoriesCalled\(f\)/free := true/' \
+    "${properties[@]}"
+control "property: a deriver called in defer counts at the start" $closure \
+    's/\(includeDefer \|\| !call\.inDefer\) && //' \
+    "${properties[@]}"
+control "property: a group of derivers needs only its last" $closure \
+    's/range andGroup \{\n(\t\tmatches := func)/range andGroup[len(andGroup)-1:] {\n$1/' \
     "${properties[@]}"
 control "property: a value judged again passes" $judge \
     's/done \{\n\t\treturn verdict/done \&\& verdict == Pass {\n\t\treturn verdict\n\t} else if done {\n\t\treturn Pass/' \

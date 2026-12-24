@@ -11,6 +11,8 @@ import (
 	"pgregory.net/rapid"
 
 	"github.com/mpyw/goroutinectx/internal/ctxkind"
+	"github.com/mpyw/goroutinectx/internal/deriver"
+	"github.com/mpyw/goroutinectx/internal/funcspec"
 )
 
 // closureGraph is a graph of closures: closure i calls the variables of the
@@ -106,4 +108,55 @@ func TestClosureCapturesContextOnGraphs(t *testing.T) {
 			asked = append(asked, fmt.Sprintf("f%d", i))
 		}
 	})
+}
+
+// TestClosureCallsDeriverOnEveryCall checks every closure that calls each of
+// three functions at its start, in defer, both or not at all, against every
+// one or two groups of them. The deriver is called when all of some group is,
+// and only in defer when that takes a deferred call.
+func TestClosureCallsDeriverOnEveryCall(t *testing.T) {
+	t.Parallel()
+
+	// A set of the functions has a bit for each. Closure i calls the set i%8
+	// at its start and the set i/8 in defer.
+	const names, sets = "ABC", 1 << 3
+	var src strings.Builder
+	src.WriteString("package p\n\nfunc A() {}\n\nfunc B() {}\n\nfunc C() {}\n\nfunc h() {\n")
+	for i := range sets * sets {
+		src.WriteString("\tgo func() {\n")
+		for f := range len(names) {
+			if i/sets>>f&1 == 1 {
+				fmt.Fprintf(&src, "\t\tdefer %c()\n", names[f])
+			}
+			if i%sets>>f&1 == 1 {
+				fmt.Fprintf(&src, "\t\t%c()\n", names[f])
+			}
+		}
+		src.WriteString("\t}()\n")
+	}
+	src.WriteString("}\n")
+
+	group := func(set int) (specs []funcspec.Spec) {
+		for f := range len(names) {
+			if set>>f&1 == 1 {
+				specs = append(specs, funcspec.Spec{PkgPath: "p", FuncName: names[f : f+1]})
+			}
+		}
+		return specs
+	}
+	for i, closure := range buildClosurePackage(t, src.String()).Func("h").AnonFuncs {
+		start, deferred := i%sets, i/sets
+		for a := 1; a < sets; a++ {
+			for b := 1; b < sets; b++ {
+				// Two groups that are the same are one.
+				within := func(called int) bool { return a&^called == 0 || b&^called == 0 }
+				want := ClosureDerivation{FoundAtStart: within(start)}
+				want.FoundOnlyInDefer = !want.FoundAtStart && within(start|deferred)
+				got := ClosureCallsDeriver(closure, &deriver.Matcher{OrGroups: [][]funcspec.Spec{group(a), group(b)}})
+				if got != want {
+					t.Fatalf("a closure that calls the set %03b, and %03b in defer, for the groups %03b and %03b: %+v, want %+v", start, deferred, a, b, got, want)
+				}
+			}
+		}
+	}
 }

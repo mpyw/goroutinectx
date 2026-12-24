@@ -34,6 +34,21 @@ run_test "analyzer" \
 run_test "golden" \
     env GOROUTINECTX_GOLDEN=1 go test -count=1 -run TestGolden ./cmd/goroutinectx
 
+run_test "property" \
+    env RAPID_CHECKS=1000 go test -count=1 . ./internal/flow
+
+# The controls are left to CI, as each builds the code with its bug.
+if command -v lake >/dev/null; then
+    run_test "proof" \
+        ./proof/verify.sh
+
+    run_test "lean model" \
+        env GOROUTINECTX_LEAN_MODEL="$PWD/proof/.lake/build/bin/gctxmodel" \
+        go test -tags leanmodel -count=1 -run 'MatchesLean$' ./internal/flow
+else
+    echo "lake is not installed: the proofs are not checked"
+fi
+
 run_test "lint" \
     golangci-lint run ./...
 

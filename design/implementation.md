@@ -385,6 +385,8 @@ The `*_property_test.go` files check claims on generated programs with [rapid](h
 | The most sends of one run, and sites that exclude each other | The same |
 | What a remembered answer is, a question cut by the bound included | A new `Flow` for each question |
 | Which closures capture a context, on any graph of closures | Reachability on the graph |
+| Which groups of `-goroutine-deriver` a closure calls | Sets of functions, on every small input |
+| The verdict of values made from each other, in either order | Every value passes, until nothing changes |
 
 - The Property tests job of CI draws 1000 inputs. Locally the default is 100, or set `RAPID_CHECKS`
 - A test named `...Inputs` draws from fixed seeds and requires a minimum of each shape, so that a property can't pass for having nothing to check
