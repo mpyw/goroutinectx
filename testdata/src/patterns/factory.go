@@ -1375,3 +1375,135 @@ func runWithCounter(_ context.Context, c counterCtx) { _ = c }
 func goodNamedFuncFreshCtxAndContextImplGoroutine(ctx context.Context, c counterCtx) {
 	go runWithCounter(context.Background(), c)
 }
+
+// ===== Function decorated on one branch and spawned as it is on the other =====
+
+// [BAD]: Function spawned as it is on the first branch and decorated on the second
+//
+// The first branch spawns a function that does not use ctx.
+func badDecoratedOnSecondBranchGoroutine(ctx context.Context, c bool) {
+	decorate := func(f func()) func() {
+		return func() {
+			_ = ctx.Err()
+			f()
+		}
+	}
+	idle := func() {}
+	var fn func()
+	if c {
+		fn = idle
+	} else {
+		fn = decorate(idle)
+	}
+	go fn() // want `goroutine does not propagate context "ctx"`
+}
+
+// [BAD]: Function decorated on the first branch and spawned as it is on the second
+//
+// The decorated function passes, and the function given to the decorator
+// still fails where it is spawned as it is (#403).
+func badDecoratedOnFirstBranchGoroutine(ctx context.Context, c bool) {
+	decorate := func(f func()) func() {
+		return func() {
+			_ = ctx.Err()
+			f()
+		}
+	}
+	idle := func() {}
+	var fn func()
+	if c {
+		fn = decorate(idle)
+	} else {
+		fn = idle
+	}
+	go fn() // want `goroutine does not propagate context "ctx"`
+}
+
+// [BAD]: Function decorated on the first branch and spawned as it is on the second
+//
+// The decorated function passes, and the function given to the decorator
+// still fails where it is spawned as it is (#403).
+func badDecoratedOnFirstBranchErrgroup(ctx context.Context, c bool) {
+	decorate := func(f func() error) func() error {
+		return func() error {
+			_ = ctx.Err()
+			return f()
+		}
+	}
+	idle := func() error { return nil }
+	var fn func() error
+	if c {
+		fn = decorate(idle)
+	} else {
+		fn = idle
+	}
+	g := new(errgroup.Group)
+	g.Go(fn) // want `errgroup.Group.Go\(\) closure should use context "ctx"`
+	_ = g.Wait()
+}
+
+// [BAD]: Function decorated on the first branch and spawned as it is on the second
+//
+// The decorated function passes, and the function given to the decorator
+// still fails where it is spawned as it is (#403).
+func badDecoratedOnFirstBranchWaitGroup(ctx context.Context, c bool) {
+	decorate := func(f func()) func() {
+		return func() {
+			_ = ctx.Err()
+			f()
+		}
+	}
+	idle := func() {}
+	var fn func()
+	if c {
+		fn = decorate(idle)
+	} else {
+		fn = idle
+	}
+	var wg sync.WaitGroup
+	wg.Go(fn) // want `sync.WaitGroup.Go\(\) closure should use context "ctx"`
+	wg.Wait()
+}
+
+// [BAD]: Function decorated on the first branch and spawned as it is on the second
+//
+// The decorated function passes, and the function given to the decorator
+// still fails where it is spawned as it is (#403).
+func badDecoratedOnFirstBranchSpawner(ctx context.Context, c bool) {
+	decorate := func(f func() error) func() error {
+		return func() error {
+			_ = ctx.Err()
+			return f()
+		}
+	}
+	idle := func() error { return nil }
+	var fn func() error
+	if c {
+		fn = decorate(idle)
+	} else {
+		fn = idle
+	}
+	g := new(errgroup.Group)
+	runWithGroup(g, fn) // want `runWithGroup\(\) func argument should use context "ctx"`
+	_ = g.Wait()
+}
+
+// [GOOD]: Function decorated on both branches
+//
+// Each branch spawns the function the decorator returns, which uses ctx.
+func goodDecoratedOnBothBranchesGoroutine(ctx context.Context, c bool) {
+	decorate := func(f func()) func() {
+		return func() {
+			_ = ctx.Err()
+			f()
+		}
+	}
+	idle := func() {}
+	var fn func()
+	if c {
+		fn = decorate(idle)
+	} else {
+		fn = decorate(idle)
+	}
+	go fn()
+}
