@@ -1,0 +1,19 @@
+lean: a closure verdict found inside a factory is remembered
+
+The tests that compare the Go code with the Lean model must see a bug on either
+side.
+
+Check: go test -tags leanmodel -count=1 -timeout 10m -run 'MatchesLean$' ./internal/flow
+
+diff --git a/internal/flow/closure.go b/internal/flow/closure.go
+--- a/internal/flow/closure.go
++++ b/internal/flow/closure.go
+@@ -53,7 +53,7 @@
+ 		f.closureLow = min(f.closureLow, depth)
+ 		return false
+ 	}
+-	free := !closureFactoriesCalled(f)
++	free := true
+ 	if seen[closure] {
+ 		// Judged before in this question, and found false, or the question
+ 		// would have ended. That is the verdict when it was remembered.

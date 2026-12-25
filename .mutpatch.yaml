@@ -1,0 +1,23 @@
+# How the bugs in mutants/ are run. https://github.com/mpyw/mutpatch
+env:
+  # A property test must draw the same inputs each time, or a mutant is caught or
+  # missed by luck. Shrinking a failure only costs time here.
+  RAPID_SEED: "1"
+  RAPID_CHECKS: "1000"
+  RAPID_NOFAILFILE: "1"
+  RAPID_SHRINKTIME: 0s
+  # Only the tests with the tag leanmodel read it. They fail if it is not there.
+  GOROUTINECTX_LEAN_MODEL: $MUTPATCH_ROOT/proof/.lake/build/bin/gctxmodel
+checks:
+  # The model is built once without a bug, and again with each one. proof/.lake is
+  # not copied, as a result would then depend on the files that lake writes.
+  - match: ^go test -tags leanmodel .* \./(\S+)$
+    packages: [./$1]
+    tags: leanmodel
+    files: [proof]
+    build: cd proof && lake build gctxmodel
+  - match: ^go test .* \./(\S+)$
+    packages: [./$1]
+  # The fixtures and the harness of the oracle are in testdata.
+  - match: ^go test .* \.$
+    packages: [.]

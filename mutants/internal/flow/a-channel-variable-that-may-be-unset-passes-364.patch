@@ -1,0 +1,16 @@
+a channel variable that may be unset passes (#364)
+
+Check: go test -count=1 -timeout 10m -run '^TestAnalyzer$' .
+
+diff --git a/internal/flow/waiter.go b/internal/flow/waiter.go
+--- a/internal/flow/waiter.go
++++ b/internal/flow/waiter.go
+@@ -234,7 +234,7 @@
+ 	// A variable unset on some path holds a nil channel, on which a send
+ 	// blocks for ever, as var ch chan T; if c { ch = make(chan T, 1) } has
+ 	// (#364).
+-	if !complete || len(stored) == 0 || resolvedMayBeUnset(f, ch) {
++	if !complete || len(stored) == 0 {
+ 		return false
+ 	}
+ 	return !slices.ContainsFunc(stored, func(s Source) bool {

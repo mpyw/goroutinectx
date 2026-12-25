@@ -1,0 +1,19 @@
+lean: a closure seen before in the question is taken as judged
+
+The tests that compare the Go code with the Lean model must see a bug on either
+side.
+
+Check: go test -tags leanmodel -count=1 -timeout 10m -run 'MatchesLean$' ./internal/flow
+
+diff --git a/internal/flow/closure.go b/internal/flow/closure.go
+--- a/internal/flow/closure.go
++++ b/internal/flow/closure.go
+@@ -58,7 +58,7 @@
+ 		// Judged before in this question, and found false, or the question
+ 		// would have ended. That is the verdict when it was remembered.
+ 		if captures, ok := f.captures[key]; !ok || captures || !free {
+-			f.closureLow = 0
++			f.closureLow = f.closureLow
+ 		}
+ 		return false
+ 	}

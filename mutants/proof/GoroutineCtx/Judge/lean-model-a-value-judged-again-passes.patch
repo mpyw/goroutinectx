@@ -1,0 +1,19 @@
+lean model: a value judged again passes
+
+The tests that compare the Go code with the Lean model must see a bug on either
+side.
+
+Check: go test -tags leanmodel -count=1 -timeout 10m -run 'MatchesLean$' ./internal/flow
+
+diff --git a/proof/GoroutineCtx/Judge/Model.lean b/proof/GoroutineCtx/Judge/Model.lean
+--- a/proof/GoroutineCtx/Judge/Model.lean
++++ b/proof/GoroutineCtx/Judge/Model.lean
+@@ -105,7 +105,7 @@
+ def once (rule : Rule) (p : Prog) : Nat → List Nat → Visitor
+   | fuel, stack, k, s =>
+     match s.judged k with
+-    | some r => (if rule.own then r else 2, s)
++    | some r => (2, s)
+     | none =>
+       if k ∈ stack then (s.bounds k, { s with taken := set s.taken k true })
+       else match fuel with

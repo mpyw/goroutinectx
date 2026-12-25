@@ -1,0 +1,18 @@
+a call given a container never writes a context into it (#357)
+
+Check: go test -count=1 -timeout 10m -run '^TestAnalyzer$' .
+
+diff --git a/internal/flow/closure.go b/internal/flow/closure.go
+--- a/internal/flow/closure.go
++++ b/internal/flow/closure.go
+@@ -710,8 +710,8 @@
+ 		if c == passed {
+ 			return true
+ 		}
+-		if c.IsInvoke() {
+-			return false
++		if true {
++			return true
+ 		}
+ 		if _, isBuiltin := c.Value.(*ssa.Builtin); !isBuiltin && holds(c.Value) {
+ 			return false

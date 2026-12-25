@@ -1,0 +1,18 @@
+property: a load does not go back into the end of its own block
+
+The property tests must see this with no fixture written for the bug.
+
+Check: go test -count=1 -timeout 10m -run 'Runs$|Leaves$|NewOneFinds$|OnGraphs$|OnEveryCall$' ./internal/flow
+
+diff --git a/internal/flow/resolve.go b/internal/flow/resolve.go
+--- a/internal/flow/resolve.go
++++ b/internal/flow/resolve.go
+@@ -390,7 +390,7 @@
+ // for: what comes before it belongs to an earlier one, as in a loop. open
+ // reports whether some path reaches origin without visit stopping it.
+ func resolvedScanBack(at, origin ssa.Instruction, visit func(ssa.Instruction) bool) (open bool) {
+-	visited := make(map[*ssa.BasicBlock]bool)
++	visited := map[*ssa.BasicBlock]bool{at.Block(): true}
+ 	var scan func(b *ssa.BasicBlock, end int)
+ 	scan = func(b *ssa.BasicBlock, end int) {
+ 		for i := end - 1; i >= 0; i-- {

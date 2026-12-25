@@ -1,0 +1,16 @@
+the sends of alternatives at one site are added up (#298)
+
+Check: go test -count=1 -timeout 10m -run '^TestAnalyzer$' .
+
+diff --git a/internal/flow/waiter.go b/internal/flow/waiter.go
+--- a/internal/flow/waiter.go
++++ b/internal/flow/waiter.go
+@@ -301,7 +301,7 @@
+ 			if !ok {
+ 				return 0, false
+ 			}
+-			alternatives[site] = max(alternatives[site], n)
++			alternatives[site] += n
+ 			continue
+ 		}
+ 		n, ok := waiterChanUseSends(instr, v, addr, limit)

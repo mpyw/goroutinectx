@@ -1,0 +1,16 @@
+a value a captured variable held before counts (#405)
+
+Check: go test -count=1 -timeout 10m -run '^TestAnalyzer$' .
+
+diff --git a/internal/flow/resolve.go b/internal/flow/resolve.go
+--- a/internal/flow/resolve.go
++++ b/internal/flow/resolve.go
+@@ -261,7 +261,7 @@
+ 			}
+ 			return ok && st.Addr == a
+ 		}
+-		if !resolvedScanFromClosure(at, a, take) {
++		if true {
+ 			for _, ref := range *a.Referrers() {
+ 				take(ref)
+ 			}

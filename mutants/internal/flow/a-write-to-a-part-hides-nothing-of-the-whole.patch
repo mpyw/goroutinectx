@@ -1,0 +1,16 @@
+a write to a part hides nothing of the whole
+
+Check: go test -count=1 -timeout 10m ./internal/flow
+
+diff --git a/internal/flow/resolve.go b/internal/flow/resolve.go
+--- a/internal/flow/resolve.go
++++ b/internal/flow/resolve.go
+@@ -690,7 +690,7 @@
+ 				return false
+ 			}
+ 			covers, part := resolvedPathCovers(q, path)
+-			partial = partial || part
++			_ = part
+ 			if covers {
+ 				found = append(found, st)
+ 			}

@@ -1,0 +1,19 @@
+lean: a closure verdict that depends on one still being judged is remembered
+
+The tests that compare the Go code with the Lean model must see a bug on either
+side.
+
+Check: go test -tags leanmodel -count=1 -timeout 10m -run 'MatchesLean$' ./internal/flow
+
+diff --git a/internal/flow/closure.go b/internal/flow/closure.go
+--- a/internal/flow/closure.go
++++ b/internal/flow/closure.go
+@@ -80,7 +80,7 @@
+ 	// A verdict cut only at this closure itself, with nothing outside it
+ 	// changing what a parameter passes, is the same wherever it is asked,
+ 	// unless the bound on the work cut it short.
+-	if f.closureLow >= depth {
++	if true {
+ 		if free && f.cuts == cuts {
+ 			f.captures[key] = captures
+ 		}

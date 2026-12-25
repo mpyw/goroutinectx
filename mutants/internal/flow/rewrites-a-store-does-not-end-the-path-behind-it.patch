@@ -1,0 +1,19 @@
+rewrites: a store does not end the path behind it
+
+The tests on generated programs must see this with no fixture written for the
+bug.
+
+Check: go test -count=1 -timeout 10m -run '^TestMetamorphic' .
+
+diff --git a/internal/flow/resolve.go b/internal/flow/resolve.go
+--- a/internal/flow/resolve.go
++++ b/internal/flow/resolve.go
+@@ -379,7 +379,7 @@
+ 		if ok && st.Addr == a {
+ 			stored = resolvedAppendNew(stored, st.Val)
+ 		}
+-		return ok && st.Addr == a
++		return false
+ 	})
+ 	return stored
+ }

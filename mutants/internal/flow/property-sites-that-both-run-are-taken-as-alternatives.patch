@@ -1,0 +1,18 @@
+property: sites that both run are taken as alternatives
+
+The property tests must see this with no fixture written for the bug.
+
+Check: go test -count=1 -timeout 10m -run 'Runs$|Leaves$|NewOneFinds$|OnGraphs$|OnEveryCall$' ./internal/flow
+
+diff --git a/internal/flow/waiter.go b/internal/flow/waiter.go
+--- a/internal/flow/waiter.go
++++ b/internal/flow/waiter.go
+@@ -455,7 +455,7 @@
+ 		if other := lifted[site.Parent()]; other != nil {
+ 			// One site runs one closure, so what runs in two of them are
+ 			// alternatives.
+-			return other == site || !waiterReaches(other, site) && !waiterReaches(site, other)
++			return true
+ 		}
+ 	}
+ 	return false

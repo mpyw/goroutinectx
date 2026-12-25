@@ -1,0 +1,19 @@
+lean: a verdict that rests on an assumed one is kept
+
+The tests that compare the Go code with the Lean model must see a bug on either
+side.
+
+Check: go test -tags leanmodel -count=1 -timeout 10m -run 'MatchesLean$' ./internal/flow
+
+diff --git a/internal/flow/judge.go b/internal/flow/judge.go
+--- a/internal/flow/judge.go
++++ b/internal/flow/judge.go
+@@ -102,7 +102,7 @@
+ 	for {
+ 		clear(j.judged)
+ 		j.stale = false
+-		if verdict := judge(); verdict == Fail || !j.stale {
++		if verdict := judge(); verdict == Fail || true {
+ 			return verdict
+ 		}
+ 	}

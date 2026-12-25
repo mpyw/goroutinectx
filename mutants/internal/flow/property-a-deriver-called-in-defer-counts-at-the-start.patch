@@ -1,0 +1,18 @@
+property: a deriver called in defer counts at the start
+
+The property tests must see this with no fixture written for the bug.
+
+Check: go test -count=1 -timeout 10m -run 'Runs$|Leaves$|NewOneFinds$|OnGraphs$|OnEveryCall$' ./internal/flow
+
+diff --git a/internal/flow/closure.go b/internal/flow/closure.go
+--- a/internal/flow/closure.go
++++ b/internal/flow/closure.go
+@@ -1016,7 +1016,7 @@
+ func closureCallsGroup(calls []closureDeriverCall, andGroup []funcspec.Spec, includeDefer bool) bool {
+ 	for _, spec := range andGroup {
+ 		matches := func(call closureDeriverCall) bool {
+-			return (includeDefer || !call.inDefer) && call.fn != nil && spec.Matches(call.fn)
++			return call.fn != nil && spec.Matches(call.fn)
+ 		}
+ 		if !slices.ContainsFunc(calls, matches) {
+ 			return false

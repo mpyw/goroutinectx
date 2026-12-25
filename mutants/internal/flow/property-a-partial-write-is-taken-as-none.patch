@@ -1,0 +1,18 @@
+property: a partial write is taken as none
+
+The property tests must see this with no fixture written for the bug.
+
+Check: go test -count=1 -timeout 10m -run 'Runs$|Leaves$|NewOneFinds$|OnGraphs$|OnEveryCall$' ./internal/flow
+
+diff --git a/internal/flow/resolve.go b/internal/flow/resolve.go
+--- a/internal/flow/resolve.go
++++ b/internal/flow/resolve.go
+@@ -1013,7 +1013,7 @@
+ 	if !slices.Equal(q[:n], p[:n]) {
+ 		return false, false
+ 	}
+-	return len(q) <= len(p), len(q) > len(p)
++	return len(q) <= len(p), false
+ }
+ 
+ // resolvedLookups gives the values a lookup of a constant key can read from

@@ -1,0 +1,16 @@
+the body of a range over a function is not walked (#196)
+
+Check: go test -count=1 -timeout 10m -run '^TestAnalyzer$' .
+
+diff --git a/internal/flow/run.go b/internal/flow/run.go
+--- a/internal/flow/run.go
++++ b/internal/flow/run.go
+@@ -75,7 +75,7 @@
+ 			case *ssa.Call:
+ 				if !r.call(RunCall{Call: &v.Call, inDefer: inDefer}) ||
+ 					!r.walkCallee(&v.Call, inDefer) ||
+-					!r.walk(runRangeBody(&v.Call), inDefer) {
++					false {
+ 					return false
+ 				}
+ 

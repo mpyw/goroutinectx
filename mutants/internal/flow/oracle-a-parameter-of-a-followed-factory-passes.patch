@@ -1,0 +1,19 @@
+oracle: a parameter of a followed factory passes
+
+The tests on generated programs must see this with no fixture written for the
+bug.
+
+Check: go test -count=1 -timeout 10m -run '^TestOracle' .
+
+diff --git a/internal/flow/judge.go b/internal/flow/judge.go
+--- a/internal/flow/judge.go
++++ b/internal/flow/judge.go
+@@ -222,7 +222,7 @@
+ 	case SourceLiteral:
+ 		return j.p.Literal(s.Func(), j.site)
+ 	case SourceParam:
+-		if len(j.f.called[s.Value.Parent()]) == 0 {
++		if true {
+ 			return Unknown
+ 		}
+ 		return Fail

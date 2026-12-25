@@ -1,0 +1,18 @@
+property: a closure verdict found inside a factory is remembered
+
+The property tests must see this with no fixture written for the bug.
+
+Check: go test -count=1 -timeout 10m -run 'Runs$|Leaves$|NewOneFinds$|OnGraphs$|OnEveryCall$' ./internal/flow
+
+diff --git a/internal/flow/closure.go b/internal/flow/closure.go
+--- a/internal/flow/closure.go
++++ b/internal/flow/closure.go
+@@ -53,7 +53,7 @@
+ 		f.closureLow = min(f.closureLow, depth)
+ 		return false
+ 	}
+-	free := !closureFactoriesCalled(f)
++	free := true
+ 	if seen[closure] {
+ 		// Judged before in this question, and found false, or the question
+ 		// would have ended. That is the verdict when it was remembered.

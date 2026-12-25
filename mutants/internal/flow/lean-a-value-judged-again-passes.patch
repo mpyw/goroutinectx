@@ -1,0 +1,22 @@
+lean: a value judged again passes
+
+The tests that compare the Go code with the Lean model must see a bug on either
+side.
+
+Check: go test -tags leanmodel -count=1 -timeout 10m -run 'MatchesLean$' ./internal/flow
+
+diff --git a/internal/flow/judge.go b/internal/flow/judge.go
+--- a/internal/flow/judge.go
++++ b/internal/flow/judge.go
+@@ -114,8 +114,10 @@
+ // still being judged gets its bound.
+ func (j *judgement) once(v ssa.Value, judge func() Verdict) Verdict {
+ 	key := judgedKey{v: v, within: j.within}
+-	if verdict, done := j.judged[key]; done {
++	if verdict, done := j.judged[key]; done && verdict == Pass {
+ 		return verdict
++	} else if done {
++		return Pass
+ 	}
+ 	bound, bounded := j.bounds[key]
+ 	if !bounded {

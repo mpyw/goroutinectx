@@ -1,0 +1,16 @@
+a value the variable of a func argument holds later counts (#405)
+
+Check: go test -count=1 -timeout 10m -run '^TestAnalyzer$' .
+
+diff --git a/internal/checkers/spawned.go b/internal/checkers/spawned.go
+--- a/internal/checkers/spawned.go
++++ b/internal/checkers/spawned.go
+@@ -129,7 +129,7 @@
+ func (p *spawnedContextPolicy) FactoryCall(call *ssa.CallCommon) bool {
+ 	var args []ssa.Value
+ 	for _, arg := range call.Args {
+-		if _, isFunc := arg.Type().Underlying().(*types.Signature); isFunc && !p.e.Kinds.Is(arg.Type(), ctxkind.Given) {
++		if _, isFunc := arg.Type().Underlying().(*types.Signature); isFunc && false && !p.e.Kinds.Is(arg.Type(), ctxkind.Given) {
+ 			continue
+ 		}
+ 		args = append(args, p.e.Flow.CapturedValues(arg)...)

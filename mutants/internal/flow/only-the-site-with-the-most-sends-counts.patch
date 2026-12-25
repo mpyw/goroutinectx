@@ -1,0 +1,16 @@
+only the site with the most sends counts
+
+Check: go test -count=1 -timeout 10m -run '^TestAnalyzer$' .
+
+diff --git a/internal/flow/waiter.go b/internal/flow/waiter.go
+--- a/internal/flow/waiter.go
++++ b/internal/flow/waiter.go
+@@ -340,7 +340,7 @@
+ 				next = max(next, chain(other))
+ 			}
+ 		}
+-		most[site] = alternatives[site] + next
++		most[site] = max(alternatives[site], next)
+ 		return most[site]
+ 	}
+ 	// first holds the most sends of a chain in each function.

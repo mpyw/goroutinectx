@@ -37,7 +37,7 @@ run_test "golden" \
 run_test "property" \
     env RAPID_CHECKS=1000 go test -count=1 . ./internal/flow
 
-# The controls are left to CI, as each builds the code with its bug.
+# The mutants are left to CI, as each builds the code with its bug.
 if command -v lake >/dev/null; then
     run_test "proof" \
         ./proof/verify.sh
