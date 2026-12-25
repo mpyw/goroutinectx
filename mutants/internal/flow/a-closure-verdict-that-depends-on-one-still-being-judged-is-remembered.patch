@@ -3,6 +3,7 @@ a closure verdict that depends on one still being judged is remembered
 Check: go test -count=1 -timeout 10m ./internal/flow
 
 diff --git a/internal/flow/closure.go b/internal/flow/closure.go
+index 5ec1b16535b4..cb903c27fa07 100644
 --- a/internal/flow/closure.go
 +++ b/internal/flow/closure.go
 @@ -80,7 +80,7 @@

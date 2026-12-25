@@ -5,6 +5,7 @@ The property tests must see this with no fixture written for the bug.
 Check: go test -count=1 -timeout 10m -run 'Runs$|Leaves$|NewOneFinds$|OnGraphs$|OnEveryCall$' ./internal/flow
 
 diff --git a/internal/flow/resolve.go b/internal/flow/resolve.go
+index 823d6722a27b..ee251291fc81 100644
 --- a/internal/flow/resolve.go
 +++ b/internal/flow/resolve.go
 @@ -1013,7 +1013,7 @@

@@ -3,6 +3,7 @@ a closure verdict cut by the bound is remembered
 Check: go test -count=1 -timeout 10m ./internal/flow
 
 diff --git a/internal/flow/closure.go b/internal/flow/closure.go
+index 5ec1b16535b4..07f10b8c5602 100644
 --- a/internal/flow/closure.go
 +++ b/internal/flow/closure.go
 @@ -81,7 +81,7 @@

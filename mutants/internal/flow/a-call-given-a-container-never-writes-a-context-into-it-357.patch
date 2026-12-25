@@ -3,6 +3,7 @@ a call given a container never writes a context into it (#357)
 Check: go test -count=1 -timeout 10m -run '^TestAnalyzer$' .
 
 diff --git a/internal/flow/closure.go b/internal/flow/closure.go
+index 5ec1b16535b4..3b14fe0a6e66 100644
 --- a/internal/flow/closure.go
 +++ b/internal/flow/closure.go
 @@ -710,8 +710,8 @@

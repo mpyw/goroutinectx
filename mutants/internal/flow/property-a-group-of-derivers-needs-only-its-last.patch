@@ -5,6 +5,7 @@ The property tests must see this with no fixture written for the bug.
 Check: go test -count=1 -timeout 10m -run 'Runs$|Leaves$|NewOneFinds$|OnGraphs$|OnEveryCall$' ./internal/flow
 
 diff --git a/internal/flow/closure.go b/internal/flow/closure.go
+index 5ec1b16535b4..ece337c58ed3 100644
 --- a/internal/flow/closure.go
 +++ b/internal/flow/closure.go
 @@ -1014,7 +1014,7 @@

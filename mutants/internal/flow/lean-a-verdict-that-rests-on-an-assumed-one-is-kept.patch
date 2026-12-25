@@ -6,6 +6,7 @@ side.
 Check: go test -tags leanmodel -count=1 -timeout 10m -run 'MatchesLean$' ./internal/flow
 
 diff --git a/internal/flow/judge.go b/internal/flow/judge.go
+index f556c24d5c77..2045bb4f3d99 100644
 --- a/internal/flow/judge.go
 +++ b/internal/flow/judge.go
 @@ -102,7 +102,7 @@

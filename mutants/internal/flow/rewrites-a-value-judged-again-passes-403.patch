@@ -6,6 +6,7 @@ bug.
 Check: go test -count=1 -timeout 10m -run '^TestMetamorphic' .
 
 diff --git a/internal/flow/judge.go b/internal/flow/judge.go
+index f556c24d5c77..0c92b35c742e 100644
 --- a/internal/flow/judge.go
 +++ b/internal/flow/judge.go
 @@ -114,8 +114,10 @@

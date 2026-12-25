@@ -3,6 +3,7 @@ a parameter of a followed factory passes
 Check: go test -count=1 -timeout 10m -run '^TestAnalyzer$' .
 
 diff --git a/internal/flow/judge.go b/internal/flow/judge.go
+index f556c24d5c77..1a497e1a8c58 100644
 --- a/internal/flow/judge.go
 +++ b/internal/flow/judge.go
 @@ -222,7 +222,7 @@

@@ -6,6 +6,7 @@ side.
 Check: go test -tags leanmodel -count=1 -timeout 10m -run 'MatchesLean$' ./internal/flow
 
 diff --git a/proof/GoroutineCtx/Closure/Model.lean b/proof/GoroutineCtx/Closure/Model.lean
+index 5177b91d9985..fcb6bd6d6e88 100644
 --- a/proof/GoroutineCtx/Closure/Model.lean
 +++ b/proof/GoroutineCtx/Closure/Model.lean
 @@ -133,7 +133,7 @@

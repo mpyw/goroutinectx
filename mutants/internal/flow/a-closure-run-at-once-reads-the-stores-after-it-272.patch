@@ -3,6 +3,7 @@ a closure run at once reads the stores after it (#272)
 Check: go test -count=1 -timeout 10m -run '^TestAnalyzer$' .
 
 diff --git a/internal/flow/resolve.go b/internal/flow/resolve.go
+index 823d6722a27b..eb35f851516c 100644
 --- a/internal/flow/resolve.go
 +++ b/internal/flow/resolve.go
 @@ -524,7 +524,7 @@

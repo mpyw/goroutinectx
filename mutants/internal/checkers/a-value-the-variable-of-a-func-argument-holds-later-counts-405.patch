@@ -3,6 +3,7 @@ a value the variable of a func argument holds later counts (#405)
 Check: go test -count=1 -timeout 10m -run '^TestAnalyzer$' .
 
 diff --git a/internal/checkers/spawned.go b/internal/checkers/spawned.go
+index a87dd60fc8b5..9490260e6b3f 100644
 --- a/internal/checkers/spawned.go
 +++ b/internal/checkers/spawned.go
 @@ -129,7 +129,7 @@

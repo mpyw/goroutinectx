@@ -3,6 +3,7 @@ a channel variable that may be unset passes (#364)
 Check: go test -count=1 -timeout 10m -run '^TestAnalyzer$' .
 
 diff --git a/internal/flow/waiter.go b/internal/flow/waiter.go
+index f838f49d5743..380f5e0e670b 100644
 --- a/internal/flow/waiter.go
 +++ b/internal/flow/waiter.go
 @@ -234,7 +234,7 @@

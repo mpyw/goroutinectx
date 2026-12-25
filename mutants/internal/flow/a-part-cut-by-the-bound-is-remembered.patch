@@ -3,6 +3,7 @@ a part cut by the bound is remembered
 Check: go test -count=1 -timeout 10m ./internal/flow
 
 diff --git a/internal/flow/resolve.go b/internal/flow/resolve.go
+index 823d6722a27b..2f153fbe7f68 100644
 --- a/internal/flow/resolve.go
 +++ b/internal/flow/resolve.go
 @@ -745,7 +745,7 @@

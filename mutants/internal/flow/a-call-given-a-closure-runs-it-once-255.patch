@@ -3,6 +3,7 @@ a call given a closure runs it once (#255)
 Check: go test -count=1 -timeout 10m -run '^TestAnalyzer$' .
 
 diff --git a/internal/flow/waiter.go b/internal/flow/waiter.go
+index f838f49d5743..66457ae3b024 100644
 --- a/internal/flow/waiter.go
 +++ b/internal/flow/waiter.go
 @@ -741,7 +741,7 @@
