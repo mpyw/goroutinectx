@@ -1,0 +1,17 @@
+a source list cut by the bound is remembered
+
+Check: go test -count=1 -timeout 10m ./internal/flow
+
+diff --git a/internal/flow/resolve.go b/internal/flow/resolve.go
+index 823d6722a27b..da60cdfe83f7 100644
+--- a/internal/flow/resolve.go
++++ b/internal/flow/resolve.go
+@@ -59,7 +59,7 @@
+ 	}
+ 	cuts := w.f.cuts
+ 	defer func() {
+-		if w.f.cuts == cuts {
++		if w.f.cuts >= cuts {
+ 			w.f.sources[v] = resolvedValuesResult{values: values, ok: ok}
+ 		}
+ 	}()

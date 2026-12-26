@@ -1,0 +1,23 @@
+rewrites: a value judged again passes (#403)
+
+The tests on generated programs must see this with no fixture written for the
+bug.
+
+Check: go test -count=1 -timeout 10m -run '^TestMetamorphic' .
+
+diff --git a/internal/flow/judge.go b/internal/flow/judge.go
+index f556c24d5c77..0c92b35c742e 100644
+--- a/internal/flow/judge.go
++++ b/internal/flow/judge.go
+@@ -114,8 +114,10 @@
+ // still being judged gets its bound.
+ func (j *judgement) once(v ssa.Value, judge func() Verdict) Verdict {
+ 	key := judgedKey{v: v, within: j.within}
+-	if verdict, done := j.judged[key]; done {
++	if verdict, done := j.judged[key]; done && verdict == Pass {
+ 		return verdict
++	} else if done {
++		return Pass
+ 	}
+ 	bound, bounded := j.bounds[key]
+ 	if !bounded {

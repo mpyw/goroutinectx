@@ -1,0 +1,17 @@
+a call both deferred and direct is given as deferred only (#143)
+
+Check: go test -count=1 -timeout 10m -run '^TestAnalyzer$' .
+
+diff --git a/internal/flow/run.go b/internal/flow/run.go
+index a9527d7a4316..a61a7e0b6773 100644
+--- a/internal/flow/run.go
++++ b/internal/flow/run.go
+@@ -63,7 +63,7 @@
+ 
+ // walk gives the calls fn makes. It reports false when yield stopped it.
+ func (r *runner) walk(fn *ssa.Function, inDefer bool) bool {
+-	key := runVisit{fn, inDefer}
++	key := runVisit{fn, false}
+ 	if fn == nil || r.visited[key] {
+ 		return true
+ 	}

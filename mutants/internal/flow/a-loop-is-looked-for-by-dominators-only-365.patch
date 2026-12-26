@@ -1,0 +1,19 @@
+a loop is looked for by dominators only (#365)
+
+Check: go test -count=1 -timeout 10m -run '^TestAnalyzer$' .
+
+diff --git a/internal/flow/waiter.go b/internal/flow/waiter.go
+index f838f49d5743..1778468d5552 100644
+--- a/internal/flow/waiter.go
++++ b/internal/flow/waiter.go
+@@ -198,7 +198,9 @@
+ // two entries, so that no block of it dominates the others, as
+ // if c { goto L2 }; L1: wg.Wait(); L2: n++; goto L1 has (#365).
+ func waiterHasLoop(fn *ssa.Function) bool {
+-	return slices.ContainsFunc(fn.Blocks, waiterInLoop)
++	return slices.ContainsFunc(fn.Blocks, func(b *ssa.BasicBlock) bool {
++		return slices.ContainsFunc(b.Succs, func(s *ssa.BasicBlock) bool { return s.Dominates(b) })
++	})
+ }
+ 
+ // waiterIsWait reports whether call is a wait of [waiterMethods].

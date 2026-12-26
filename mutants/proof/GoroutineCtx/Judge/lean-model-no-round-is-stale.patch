@@ -1,0 +1,20 @@
+lean model: no round is stale
+
+The tests that compare the Go code with the Lean model must see a bug on either
+side.
+
+Check: go test -tags leanmodel -count=1 -timeout 10m -run 'MatchesLean$' ./internal/flow
+
+diff --git a/proof/GoroutineCtx/Judge/Model.lean b/proof/GoroutineCtx/Judge/Model.lean
+index d16ac2088b80..7d59cd8c8ea8 100644
+--- a/proof/GoroutineCtx/Judge/Model.lean
++++ b/proof/GoroutineCtx/Judge/Model.lean
+@@ -99,7 +99,7 @@
+   (r.1, { r.2 with
+     judged := set r.2.judged k (some r.1)
+     bounds := if r.1 < r.2.bounds k then set r.2.bounds k r.1 else r.2.bounds
+-    stale := r.2.stale || (decide (r.1 < r.2.bounds k) && r.2.taken k) })
++    stale := r.2.stale && (decide (r.1 < r.2.bounds k) && r.2.taken k) })
+ 
+ /-- `judgement.once`. `stack` holds the values being judged. -/
+ def once (rule : Rule) (p : Prog) : Nat → List Nat → Visitor

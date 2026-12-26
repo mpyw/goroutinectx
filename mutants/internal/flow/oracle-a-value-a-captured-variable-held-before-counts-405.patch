@@ -1,0 +1,20 @@
+oracle: a value a captured variable held before counts (#405)
+
+The tests on generated programs must see this with no fixture written for the
+bug.
+
+Check: go test -count=1 -timeout 10m -run '^TestOracle' .
+
+diff --git a/internal/flow/resolve.go b/internal/flow/resolve.go
+index 823d6722a27b..ed1f2090e937 100644
+--- a/internal/flow/resolve.go
++++ b/internal/flow/resolve.go
+@@ -261,7 +261,7 @@
+ 			}
+ 			return ok && st.Addr == a
+ 		}
+-		if !resolvedScanFromClosure(at, a, take) {
++		if true {
+ 			for _, ref := range *a.Referrers() {
+ 				take(ref)
+ 			}

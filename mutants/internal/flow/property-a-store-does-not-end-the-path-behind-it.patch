@@ -1,0 +1,19 @@
+property: a store does not end the path behind it
+
+The property tests must see this with no fixture written for the bug.
+
+Check: go test -count=1 -timeout 10m -run 'Runs$|Leaves$|NewOneFinds$|OnGraphs$|OnEveryCall$' ./internal/flow
+
+diff --git a/internal/flow/resolve.go b/internal/flow/resolve.go
+index 823d6722a27b..198788144af4 100644
+--- a/internal/flow/resolve.go
++++ b/internal/flow/resolve.go
+@@ -379,7 +379,7 @@
+ 		if ok && st.Addr == a {
+ 			stored = resolvedAppendNew(stored, st.Val)
+ 		}
+-		return ok && st.Addr == a
++		return false
+ 	})
+ 	return stored
+ }

@@ -1,0 +1,17 @@
+a part is resolved again for each store that leads to it (#169)
+
+Check: go test -count=1 -timeout 10m ./internal/flow
+
+diff --git a/internal/flow/resolve.go b/internal/flow/resolve.go
+index 823d6722a27b..b6493686d539 100644
+--- a/internal/flow/resolve.go
++++ b/internal/flow/resolve.go
+@@ -740,7 +740,7 @@
+ // the same store.
+ func resolvedStoredPart(st *ssa.Store, path []int, w resolvedWalk) ([]ssa.Value, bool) {
+ 	key := resolvedPartKey{store: st, path: fmt.Sprint(path)}
+-	if r, ok := w.f.parts[key]; ok {
++	if r, ok := w.f.parts[key]; ok && false {
+ 		return r.values, r.ok
+ 	}
+ 	cuts := w.f.cuts

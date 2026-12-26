@@ -1,0 +1,19 @@
+property: a verdict that rests on an assumed one is kept
+
+The property tests must see this with no fixture written for the bug.
+
+Check: go test -count=1 -timeout 10m -run 'Runs$|Leaves$|NewOneFinds$|OnGraphs$|OnEveryCall$' ./internal/flow
+
+diff --git a/internal/flow/judge.go b/internal/flow/judge.go
+index f556c24d5c77..2045bb4f3d99 100644
+--- a/internal/flow/judge.go
++++ b/internal/flow/judge.go
+@@ -102,7 +102,7 @@
+ 	for {
+ 		clear(j.judged)
+ 		j.stale = false
+-		if verdict := judge(); verdict == Fail || !j.stale {
++		if verdict := judge(); verdict == Fail || true {
+ 			return verdict
+ 		}
+ 	}

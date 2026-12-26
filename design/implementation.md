@@ -359,21 +359,22 @@ func (c *MyChecker) CheckGoStmt(e *env.Env, ctxName string, s *site.Site) []anal
 | A report is true of a run of the code | `oracle_test.go` |
 | Nothing changes on real code | The [golden check](#golden-check) |
 | A rule is right on every input, however large or cyclic | A proof in `proof/` |
-| A test can fail at all | A control |
+| A test can fail at all | A [mutant](#mutants) |
 
 A proof is for a rule whose mistakes need a cycle or a certain order of questions, as those escape tests. It costs the most, so use it last. A rule with a finite table of cases needs a test, not a proof.
 
-### Controls
+### Mutants
 
-`scripts/controls.sh` seeds one known bug at a time and requires a test to fail with it. A bug goes in through `-overlay`, so the checkout never changes.
+Each patch in `mutants/` is a known bug. [mutpatch](https://github.com/mpyw/mutpatch) seeds one at a time in a copy of the repository, and requires its `Check` to fail. `.mutpatch.yaml` says what each check reads, so an edit elsewhere keeps the results.
 
 > [!NOTE]
-> Leave the controls to CI. Each one builds the code with its bug, so a local run fills the Go build cache.
+> Leave a full run to CI. Each mutant builds the code with its bug, so a local run fills the Go build cache.
 
-- When you fix a bug that a guard prevents, add a `control` that removes the guard
-- When no test catches a bug yet, use `open_control` and name what will catch it. It fails once a test does, so it can't be forgotten
-- When a refactor moves the code, the control says `INCONCLUSIVE`. Update its substitution
-- `CONTROLS_FILTER='#403'` runs only the ones whose name matches
+- When you fix a bug that a guard prevents, add a mutant that removes the guard. Its folder is that of the file with the bug
+- When no test catches a bug yet, add an `Open` trailer that names what will catch it. The mutant fails once a test does, so it can't be forgotten
+- When a refactor moves the code, the mutant says `INCONCLUSIVE`. Make its diff again
+- `mutpatch --run '#403'` runs only the ones whose path or text matches
+- The ones whose name starts with `lean` need `lake` on the path. mutpatch builds the model itself
 
 ### Property Tests
 

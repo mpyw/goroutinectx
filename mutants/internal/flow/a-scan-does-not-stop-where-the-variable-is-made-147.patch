@@ -1,0 +1,17 @@
+a scan does not stop where the variable is made (#147)
+
+Check: go test -count=1 -timeout 10m -run '^TestAnalyzer$' .
+
+diff --git a/internal/flow/resolve.go b/internal/flow/resolve.go
+index 823d6722a27b..7414931be2b5 100644
+--- a/internal/flow/resolve.go
++++ b/internal/flow/resolve.go
+@@ -394,7 +394,7 @@
+ 	var scan func(b *ssa.BasicBlock, end int)
+ 	scan = func(b *ssa.BasicBlock, end int) {
+ 		for i := end - 1; i >= 0; i-- {
+-			if b.Instrs[i] == origin {
++			if false {
+ 				open = true
+ 				return
+ 			}

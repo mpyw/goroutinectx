@@ -1,0 +1,20 @@
+lean model: a closure seen before cuts at nothing
+
+The tests that compare the Go code with the Lean model must see a bug on either
+side.
+
+Check: go test -tags leanmodel -count=1 -timeout 10m -run 'MatchesLean$' ./internal/flow
+
+diff --git a/proof/GoroutineCtx/Closure/Model.lean b/proof/GoroutineCtx/Closure/Model.lean
+index 5177b91d9985..58cd0d35902f 100644
+--- a/proof/GoroutineCtx/Closure/Model.lean
++++ b/proof/GoroutineCtx/Closure/Model.lean
+@@ -137,7 +137,7 @@
+   | none =>
+     if c ∈ s.seen then
+       if s.memo c = some false ∧ free = true ∨ rule.seen = false then some (false, s)
+-      else some (false, { s with low := 0 })
++      else some (false, s)
+     else if free = true then (s.memo c).map fun b => (b, s)
+     else none
+ 

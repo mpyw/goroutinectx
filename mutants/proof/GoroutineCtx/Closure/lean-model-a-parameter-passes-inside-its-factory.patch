@@ -1,0 +1,20 @@
+lean model: a parameter passes inside its factory
+
+The tests that compare the Go code with the Lean model must see a bug on either
+side.
+
+Check: go test -tags leanmodel -count=1 -timeout 10m -run 'MatchesLean$' ./internal/flow
+
+diff --git a/proof/GoroutineCtx/Closure/Model.lean b/proof/GoroutineCtx/Closure/Model.lean
+index 5177b91d9985..0b1d8eddce92 100644
+--- a/proof/GoroutineCtx/Closure/Model.lean
++++ b/proof/GoroutineCtx/Closure/Model.lean
+@@ -109,7 +109,7 @@
+ def evalG (v : Visitor) : List Nat → G → St → Bool × St
+   | _, .leaf b, s => (b, s)
+   | _, .cut got _, s => (got, { s with cuts := s.cuts + 1 })
+-  | m, .param f, s => (!m.contains f, s)
++  | m, .param f, s => (true || m.contains f, s)
+   | m, .ask c, s => ask v m c s
+   | m, .and a b, s =>
+     let r := evalG v m a s

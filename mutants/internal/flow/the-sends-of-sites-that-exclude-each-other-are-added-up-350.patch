@@ -1,0 +1,17 @@
+the sends of sites that exclude each other are added up (#350)
+
+Check: go test -count=1 -timeout 10m -run '^TestAnalyzer$' .
+
+diff --git a/internal/flow/waiter.go b/internal/flow/waiter.go
+index f838f49d5743..1debf6cd3f44 100644
+--- a/internal/flow/waiter.go
++++ b/internal/flow/waiter.go
+@@ -347,7 +347,7 @@
+ 	first := make(map[*ssa.Function]int)
+ 	for site := range alternatives {
+ 		fn := site.Parent()
+-		first[fn] = max(first[fn], chain(site))
++		first[fn] += alternatives[site]
+ 	}
+ 	sends := 0
+ 	for _, n := range first {

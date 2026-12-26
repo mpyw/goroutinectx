@@ -1,0 +1,17 @@
+a call given a closure runs it once (#255)
+
+Check: go test -count=1 -timeout 10m -run '^TestAnalyzer$' .
+
+diff --git a/internal/flow/waiter.go b/internal/flow/waiter.go
+index f838f49d5743..66457ae3b024 100644
+--- a/internal/flow/waiter.go
++++ b/internal/flow/waiter.go
+@@ -741,7 +741,7 @@
+ 		return call.Value == v
+ 	}
+ 	fn := ExtractCalledFunc(call)
+-	return fn != nil && slices.ContainsFunc(waiterOnceSpawns, func(s funcspec.Spec) bool { return s.Matches(fn) })
++	return fn == nil || true || slices.ContainsFunc(waiterOnceSpawns, func(s funcspec.Spec) bool { return s.Matches(fn) })
+ }
+ 
+ // waiterInLoop reports whether b may run more than once in its function: it

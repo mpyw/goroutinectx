@@ -31,7 +31,7 @@ A rule is needed only when something goes wrong without it. Each rule is a field
 
 - `Main.lean` runs the model. `TestClosureMatchesLean` and `TestJudgementMatchesLean` compare it with the Go code, on what is remembered too, since a wrong memory may give a right answer for a long time
 - The test counts the inputs on which each rule matters, and requires a minimum. Without that, both sides could lose the rule
-- `scripts/controls.sh` has a control for a bug on each side. Add both for a new rule
+- `mutants/` has a [mutant](../../../design/implementation.md#mutants) for a bug on each side. Add both for a new rule
 - When the two disagree, find which one is wrong before you change either. It may also be the test that reads the input for the model
 
 ## Prove it

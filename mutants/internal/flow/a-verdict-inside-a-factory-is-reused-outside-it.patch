@@ -1,0 +1,17 @@
+a verdict inside a factory is reused outside it
+
+Check: go test -count=1 -timeout 10m ./internal/flow
+
+diff --git a/internal/flow/judge.go b/internal/flow/judge.go
+index f556c24d5c77..8b6c4e690fa8 100644
+--- a/internal/flow/judge.go
++++ b/internal/flow/judge.go
+@@ -113,7 +113,7 @@
+ // dropped its Fail, as of a func given to a decorator that passes (#403). One
+ // still being judged gets its bound.
+ func (j *judgement) once(v ssa.Value, judge func() Verdict) Verdict {
+-	key := judgedKey{v: v, within: j.within}
++	key := judgedKey{v: v, within: nil}
+ 	if verdict, done := j.judged[key]; done {
+ 		return verdict
+ 	}
